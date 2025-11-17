@@ -54,4 +54,4 @@ To enable Google Sign-In, you need to:
 - Firebase Authentication
 - NativeWind (Tailwind CSS for React Native)
 - React Navigation
-- Redux Toolkit
+- Redux Toolkit"# Aarogyam_Application" 
