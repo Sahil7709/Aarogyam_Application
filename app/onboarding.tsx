@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Image, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { heightPercentage, isTablet, widthPercentage } from "../app/utils/responsive";
+import { heightPercentage, isTablet, widthPercentage } from "./utils/responsive";
 
 export default function Onboarding() {
   const router = useRouter();

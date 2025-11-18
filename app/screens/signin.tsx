@@ -138,14 +138,19 @@ const Signin = () => {
     }
   };
 
-  // Handle mobile number continue - temporary direct to home
+  // Handle mobile number continue - navigate to OTP screen
   const handleMobileContinue = () => {
     if (!phoneNumber || phoneNumber.length < 10) {
       setErrorMessage("Please enter a valid phone number");
       return;
     }
-    // For now, directly navigate to home (temporary implementation)
-    router.push("/(tabs)/home");
+    // Navigate to OTP screen with phone number as parameter
+    // Combine country code and phone number
+    const fullPhoneNumber = `${country?.callingCode?.[0] || "91"}${phoneNumber}`;
+    router.push({
+      pathname: "../screens/otp",
+      params: { phoneNumber: fullPhoneNumber }
+    });
   };
 
   return (
