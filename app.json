@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Aarogyam",
-    "slug": "Aarogyam",
+    "slug": "aarogyam",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "aarogyam",
@@ -48,8 +48,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "9959a72c-0bae-441f-9c6d-fd1c361b823c"
+        "projectId": "b25c2765-3447-46e4-8a1f-00fff2a10d2c"
       }
-    }
+    },
+    "owner": "sahil7709"
   }
 }
