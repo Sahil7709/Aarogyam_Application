@@ -1,4 +1,3 @@
-// utils/auth.ts
 import {
   ConfirmationResult,
   createUserWithEmailAndPassword,

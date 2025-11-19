@@ -1,12 +1,15 @@
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Image, ImageBackground, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Image, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { heightPercentage, isTablet, widthPercentage } from "./utils/responsive";
 
 export default function Onboarding() {
   const router = useRouter();
   const isTabletDevice = isTablet();
+  const { width, height } = Dimensions.get('window');
+  const aspectRatio = height / width;
+  const backgroundResizeMode: 'cover' | 'contain' = aspectRatio > 2 ? 'contain' : 'cover';
 
   return (
     <SafeAreaView className="flex-1">
@@ -14,9 +17,10 @@ export default function Onboarding() {
 
       {/* FULL SCREEN BACKGROUND with dark green theme */}
       <ImageBackground
-        source={require("../assets/images/Poster7.png")}
+        source={require("../assets/images/onboarding.png")}
         style={{ flex: 1, width: "100%", height: "100%" }}
-        resizeMode="cover"
+        resizeMode={backgroundResizeMode}
+        imageStyle={{ width: '100%', height: '100%', resizeMode: backgroundResizeMode, alignSelf: 'center' }}
       >
         {/* LIGHT OVERLAY FOR READABILITY */}
         <View
@@ -26,6 +30,7 @@ export default function Onboarding() {
             left: 0,
             right: 0,
             bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.22)'
           }}
         />
 

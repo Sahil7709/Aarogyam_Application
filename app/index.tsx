@@ -1,8 +1,7 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Animated, Image, Text, View } from 'react-native';
+import { Animated, Dimensions, Image, ImageBackground, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { heightPercentage, isTablet, widthPercentage } from './utils/responsive';
 
@@ -11,6 +10,10 @@ export default function Splash() {
   const fadeAnim = new Animated.Value(0);
   const scaleAnim = new Animated.Value(0.8);
   const isTabletDevice = isTablet();
+  const { width, height } = Dimensions.get('window');
+  const aspectRatio = height / width;
+  // For very tall devices, use 'contain' to avoid cropping important parts of the image
+  const backgroundResizeMode: 'cover' | 'contain' = aspectRatio > 2 ? 'contain' : 'cover';
 
   useEffect(() => {
     // Animate the splash screen
@@ -30,7 +33,7 @@ export default function Splash() {
 
     const timer = setTimeout(() => {
       router.replace('/onboarding');
-    }, 3000);
+    }, 6000);
 
     return () => clearTimeout(timer);
   }, []);
@@ -39,32 +42,29 @@ export default function Splash() {
     <SafeAreaView className="flex-1">
       <StatusBar style="light" />
 
-      {/* 🔥 FULL SCREEN GRADIENT with dark green theme */}
-      <LinearGradient
-        colors={["#0d9488", "#0f766e"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          flex: 1,
-          width: "100%",
-          height: "100%",
-        }}
+      {/* Full-screen background image */}
+      <ImageBackground
+        source={require('../assets/images/splash.png')}
+        style={{ flex: 1, width: '100%', height: '100%' }}
+        resizeMode={backgroundResizeMode}
+        imageStyle={{ width: '100%', height: '100%', resizeMode: backgroundResizeMode, alignSelf: 'center' }}
       >
-        <Animated.View 
+        {/* dark overlay to ensure readability */}
+        <Animated.View
           className="flex-1 justify-center items-center px-4"
           style={{
             opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }]
+            transform: [{ scale: scaleAnim }],
+            backgroundColor: 'rgba(0,0,0,0.35)'
           }}
         >
           {/* Glassmorphism Container */}
-          <View 
+          <View
             className="rounded-3xl items-center p-6"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.15)',
               borderWidth: 1,
               borderColor: 'rgba(255, 255, 255, 0.2)',
-              backdropFilter: 'blur(10px)',
               width: isTabletDevice ? widthPercentage(60) : widthPercentage(85),
               maxWidth: 400,
             }}
@@ -118,7 +118,7 @@ export default function Splash() {
             </View>
           </View>
         </Animated.View>
-      </LinearGradient>
+      </ImageBackground>
     </SafeAreaView>
   );
 }
