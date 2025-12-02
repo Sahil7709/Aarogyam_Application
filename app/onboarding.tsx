@@ -1,27 +1,91 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { Dimensions, Image, ImageBackground, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { heightPercentage, isTablet, widthPercentage } from "./utils/responsive";
+import React, { useEffect } from "react";
+import {
+  Dimensions,
+  Image,
+  ImageBackground,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { isAuthenticated } from "../utils/twilioAuth";
+
+function isTablet() {
+  const { width, height } = Dimensions.get("window");
+  return Math.min(width, height) >= 600;
+}
+
+function widthPercentage(percent: number) {
+  const { width } = Dimensions.get("window");
+  return (width * percent) / 100;
+}
+
+function heightPercentage(percent: number) {
+  const { height } = Dimensions.get("window");
+  return (height * percent) / 100;
+}
 
 export default function Onboarding() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const isTabletDevice = isTablet();
-  const { width, height } = Dimensions.get('window');
+  const { width, height } = Dimensions.get("window");
   const aspectRatio = height / width;
-  const backgroundResizeMode: 'cover' | 'contain' = aspectRatio > 2 ? 'contain' : 'cover';
+  const backgroundResizeMode: "cover" | "contain" =
+    aspectRatio > 2 ? "contain" : "cover";
+
+  useEffect(() => {
+    // Check if user is already authenticated
+    const checkAuth = async () => {
+      const authenticated = await isAuthenticated();
+      if (authenticated) {
+        router.replace("/(tabs)/home");
+      }
+    };
+
+    checkAuth();
+  }, [router]);
 
   return (
-    <SafeAreaView className="flex-1">
-      <StatusBar style="light" />
-
-      {/* FULL SCREEN BACKGROUND with dark green theme */}
+    <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <ImageBackground
         source={require("../assets/images/onboarding.png")}
         style={{ flex: 1, width: "100%", height: "100%" }}
         resizeMode={backgroundResizeMode}
-        imageStyle={{ width: '100%', height: '100%', resizeMode: backgroundResizeMode, alignSelf: 'center' }}
+        imageStyle={{
+          width: "100%",
+          height: "100%",
+          resizeMode: "cover",
+          alignSelf: "center",
+        }}
       >
+        {/* blurred full-cover image behind */}
+        <Image
+          source={require("../assets/images/onboarding.png")}
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+            resizeMode: "cover",
+            alignSelf: "center",
+          }}
+          blurRadius={18}
+        />
+
+        {/* Show full image centered (not cropped) on top of blurred cover */}
+        <Image
+          source={require("../assets/images/onboarding.png")}
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+            resizeMode: "contain",
+            alignSelf: "center",
+          }}
+        />
+
         {/* LIGHT OVERLAY FOR READABILITY */}
         <View
           style={{
@@ -30,19 +94,20 @@ export default function Onboarding() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.22)'
+            backgroundColor: "rgba(0,0,0,0.18)",
           }}
         />
 
         {/* TOP LOGO WITH GLASS EFFECT */}
         <View className="w-full items-center mt-8">
-          <View 
+          <View
             className="rounded-3xl p-3 items-center"
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              backgroundColor: "rgba(255, 255, 255, 0.2)",
               borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.3)',
-              shadowColor: '#000',
+              borderColor: "rgba(255, 255, 255, 0.3)",
+              // Note: shadow* props are deprecated, consider using alternative styling
+              shadowColor: "#000",
               shadowOffset: { width: 0, height: 4 },
               shadowOpacity: 0.2,
               shadowRadius: 10,
@@ -64,12 +129,12 @@ export default function Onboarding() {
 
         {/* CENTER CONTENT WITH GLASS EFFECT */}
         <View className="flex-1 justify-center items-center px-6">
-          <View 
+          <View
             className="rounded-3xl p-6 items-center"
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.15)',
+              backgroundColor: "rgba(255, 255, 255, 0.15)",
               borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.25)',
+              borderColor: "rgba(255, 255, 255, 0.25)",
               width: isTabletDevice ? widthPercentage(70) : widthPercentage(90),
               maxWidth: 500,
             }}
@@ -89,19 +154,11 @@ export default function Onboarding() {
           <TouchableOpacity
             onPress={() => router.push("/screens/signin")}
             style={{
-              backgroundColor: "rgba(13, 148, 136, 0.8)", // Dark green
+              backgroundColor: "rgba(255,255,255,0.28)",
               borderWidth: 1,
-              borderColor: "rgba(255, 255, 255, 0.4)",
-              borderRadius: 16,
-              paddingVertical: isTabletDevice ? 18 : 14,
-              paddingHorizontal: isTabletDevice ? 30 : 20,
-              width: isTabletDevice ? widthPercentage(50) : widthPercentage(80),
-              alignSelf: 'center',
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.2,
-              shadowRadius: 10,
-              elevation: 5,
+              borderColor: "rgba(255,255,255,0.45)",
+              borderRadius: 14,
+              paddingVertical: 14,
             }}
           >
             <Text className="text-white text-center text-lg font-semibold">
@@ -109,8 +166,7 @@ export default function Onboarding() {
             </Text>
           </TouchableOpacity>
         </View>
-
       </ImageBackground>
-    </SafeAreaView>
+    </View>
   );
 }

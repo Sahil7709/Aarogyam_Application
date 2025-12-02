@@ -1,184 +1,319 @@
 import { useRouter } from "expo-router";
-import { ChevronRight, X } from "lucide-react-native";
+import { ChevronDown, ChevronRight, Search } from "lucide-react-native";
 import React, { useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  ImageBackground,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-export default function FAQ() {
+const FAQScreen = () => {
   const router = useRouter();
-  const [expandedCategory, setExpandedCategory] = useState(null);
 
-  const faqCategories = [
-    {
-      id: 1,
-      title: "General Questions",
-      icon: "❓",
-      faqs: [
-        {
-          question: "What is Aarogyam?",
-          answer: "Aarogyam is a comprehensive healthcare platform that connects patients with qualified doctors and provides a range of healthcare services including appointments, medical records management, health tracking, and more."
-        },
-        {
-          question: "Is Aarogyam available in my city?",
-          answer: "Aarogyam is available in major cities across India. We are continuously expanding our network of doctors and healthcare facilities. You can check availability in your area by searching for doctors in the app."
-        },
-        {
-          question: "How do I download the Aarogyam app?",
-          answer: "You can download the Aarogyam app from the Google Play Store for Android devices or the App Store for iOS devices. Search for 'Aarogyam Healthcare' and install the app."
-        }
-      ]
-    },
-    {
-      id: 2,
-      title: "Account & Registration",
-      icon: "👤",
-      faqs: [
-        {
-          question: "How do I create an account?",
-          answer: "To create an account, open the Aarogyam app and tap on 'Sign Up'. Enter your email address, create a password, and verify your email. You can also sign up using your Google or Facebook account."
-        },
-        {
-          question: "What information do I need to provide during registration?",
-          answer: "During registration, you'll need to provide your full name, email address, phone number, and create a password. Additional information like date of birth and gender will be requested later for your health profile."
-        },
-        {
-          question: "Can I use the app without creating an account?",
-          answer: "Some features of the app are available without an account, such as browsing doctors and health information. However, to book appointments, access medical records, or use personalized features, you'll need to create an account."
-        }
-      ]
-    },
-    {
-      id: 3,
-      title: "Appointments",
-      icon: "📅",
-      faqs: [
-        {
-          question: "How far in advance can I book an appointment?",
-          answer: "You can typically book appointments up to 2 weeks in advance, depending on the doctor's availability. Some doctors may allow booking further in advance."
-        },
-        {
-          question: "Can I cancel or reschedule my appointment?",
-          answer: "Yes, you can cancel or reschedule your appointment through the app. Go to 'My Appointments', select the appointment, and choose 'Cancel' or 'Reschedule'. Please note that cancellation policies may vary by doctor."
-        },
-        {
-          question: "What happens if I'm late for my appointment?",
-          answer: "If you're running late, please contact the doctor's office directly. Most doctors allow a 10-15 minute grace period. If you're more than 15 minutes late, the appointment may be rescheduled or canceled."
-        }
-      ]
-    },
-    {
-      id: 4,
-      title: "Payments & Billing",
-      icon: "💳",
-      faqs: [
-        {
-          question: "What payment methods are accepted?",
-          answer: "We accept all major credit cards, debit cards, UPI, and digital wallets like Paytm, Google Pay, and PhonePe. Payment is processed at the time of booking."
-        },
-        {
-          question: "Can I get a refund for my appointment?",
-          answer: "Refunds are available for appointments canceled at least 2 hours before the scheduled time. Refunds are processed to the original payment method within 5-7 business days."
-        },
-        {
-          question: "Will I receive a receipt for my payment?",
-          answer: "Yes, you'll receive an email receipt immediately after payment. You can also access and download receipts from the 'My Appointments' section in the app."
-        }
-      ]
-    },
-    {
-      id: 5,
-      title: "Medical Records",
-      icon: "📄",
-      faqs: [
-        {
-          question: "How secure is my medical information?",
-          answer: "Your medical information is stored securely using industry-standard encryption. We comply with all healthcare privacy regulations and never share your data without your explicit consent."
-        },
-        {
-          question: "Can I share my medical records with other doctors?",
-          answer: "Yes, you can easily share your medical records with other healthcare providers. Select the record you want to share and use the 'Share' option to send it via email, messaging apps, or generate a secure link."
-        },
-        {
-          question: "How long are my medical records stored?",
-          answer: "Your medical records are stored indefinitely in your account. You can delete specific records at any time, but we recommend keeping them for your healthcare history."
-        }
-      ]
-    }
-  ];
+  const [activeCategory, setActiveCategory] = useState(
+    "Functional and Precision Medicine"
+  );
+  const [openQuestions, setOpenQuestions] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const toggleCategory = (id) => {
-    setExpandedCategory(expandedCategory === id ? null : id);
+  /** Replace these with your image URLs or local imports */
+  // const banner1 = { uri: "https://yourcdn.com/faq-banner-1.png" };
+  // const banner2 = { source: "/app/assets/faq.png" };
+
+  const faqData: Record<
+    string,
+    { question: string; answer: string }[]
+  > = {
+    "Functional and Precision Medicine": [
+      {
+        question: "What is functional or precision medicine at Aarogyam?",
+        answer:
+          "Functional Precision Medicine at Aarogyam is a holistic, patient-centered approach that looks for the root causes of chronic disease and designs personalized treatment using advanced diagnostics, nutrition, lifestyle, and medical interventions.",
+      },
+      {
+        question: "How does Aarogyam personalize healthcare for each individual?",
+        answer:
+          "Aarogyam uses genetic, nutritional, and lifestyle assessments to create individualized plans, ensuring that treatment is tailored to each patient’s unique needs and health history.",
+      },
+      {
+        question:
+          "What types of conditions are addressed by the Functional Precision Medicine program?",
+        answer:
+          "The program addresses diabetes, metabolic disorders, thyroid issues, hormonal imbalances, gut health problems, PCOS, autoimmune conditions, cardiovascular health, stress, fatigue, and mental wellbeing.",
+      },
+      {
+        question: "What is the process of receiving care through this program?",
+        answer:
+          "Patients undergo in-depth consultations, advanced testing, receive a personalized plan, and continuous monitoring to manage and prevent health conditions effectively.",
+      },
+      {
+        question: "How does Aarogyam's approach differ from traditional medicine?",
+        answer:
+          "Unlike symptom management alone, Aarogyam's method focuses on prevention and treats the body as an interconnected system, integrating lifestyle, nutrition, and advanced diagnostics.",
+      },
+      {
+        question:
+          "Who can benefit from Aarogyam’s functional and precision medicine services?",
+        answer:
+          "Anyone seeking personalized, preventive care, especially for chronic and lifestyle-related conditions, can benefit from Aarogyam’s services.",
+      },
+    ],
+    "Andrology and Sexual Wellness": [
+      {
+        question:
+          "What is andrology, and who should consider andrology services at Aarogyam?",
+        answer:
+          "Andrology is a medical specialty focused on male reproductive health, sexual function, and urological concerns; men facing issues like infertility, erectile dysfunction, or hormonal imbalance should consider these services.",
+      },
+      {
+        question:
+          "What conditions does the Andrology and Sexual Wellness program treat?",
+        answer:
+          "The program treats erectile dysfunction, premature ejaculation, male infertility, low testosterone, prostate health issues, Peyronie’s disease, performance anxiety, and stress-related sexual concerns.",
+      },
+      {
+        question: "How is patient confidentiality and privacy maintained?",
+        answer:
+          "Aarogyam provides confidential consultations in a safe, judgment-free environment, prioritizing empathy and privacy throughout the care process.",
+      },
+      {
+        question:
+          "What is included in a personalized care plan for men’s sexual wellness?",
+        answer:
+          "Plans may include medication, therapy, lifestyle changes, fitness and nutritional support, and ongoing counseling to address physical and emotional wellness.",
+      },
+      {
+        question:
+          "Does the program provide mental health and counseling support along with medical treatment?",
+        answer:
+          "Yes, Aarogyam combines medical care with counseling, nutrition guidance, and mental wellbeing strategies for complete wellness.",
+      },
+    ],
+    "Nutrition Services": [
+      {
+        question:
+          "Why is nutrition considered the cornerstone of the approach at Aarogyam?",
+        answer:
+          "Aarogyam regards nutrition as essential for cellular repair, renewal, and resilience, integrating ancient wisdom and modern science to promote sustainable health.",
+      },
+      {
+        question:
+          "What are the key benefits of personalized nutrition guidance offered by Aarogyam?",
+        answer:
+          "Benefits include strengthened cells, protection against degeneration, delayed Ageing, correction of metabolic and hormonal imbalances, and improved preventive health.",
+      },
+      {
+        question:
+          "How does Aarogyam address metabolic, hormonal, or gut-related imbalances through nutrition?",
+        answer:
+          "The platform uses personalized dietary strategies to correct root causes of these imbalances, supporting body function with essential nutrients and mindful eating.",
+      },
+      {
+        question:
+          "Can nutrition services help with preventive health and longevity?",
+        answer:
+          "Yes, Aarogyam’s nutrition strategies support longevity and preventive health by building resilience against lifestyle disorders through functional foods and nutrition counseling.",
+      },
+    ],
+    "IV Therapy": [
+      {
+        question: "What is IV therapy, and what are its potential benefits?",
+        answer:
+          "IV therapy at Aarogyam delivers vitamins and nutrients directly into the bloodstream, helping boost immunity, increase energy, rehydrate the body, and potentially improve various symptoms.",
+      },
+      {
+        question: "Who might consider IV vitamin therapy at Aarogyam?",
+        answer:
+          "People seeking an immunity boost, fast recovery from dehydration, allergy relief, or enhanced energy and wellbeing may consider IV therapy at Aarogyam.",
+      },
+      {
+        question: "What makes IV therapy different from oral supplements?",
+        answer:
+          "IV therapy provides higher nutrient absorption and faster effects since nutrients are delivered directly to the bloodstream, bypassing digestion.",
+      },
+      {
+        question:
+          "Are there specific symptoms or conditions that IV therapy can help improve?",
+        answer:
+          "IV therapy may help with infections, fatigue, dehydration, certain allergies, and other symptoms like muscle spasms or eyesight issues, as reported by past recipients.",
+      },
+    ],
+    "Mental Health": [
+      {
+        question: "What is Aarogyam’s philosophy on mental health and wellbeing?",
+        answer:
+          "Aarogyam focuses on holistic mental wellbeing, emphasizing self-awareness, emotional regulation, resilience, and building a healthy mindset for inner and outer growth.",
+      },
+      {
+        question:
+          "How do experts at Aarogyam address both inner and outer growth for mental wellness?",
+        answer:
+          "Specialized experts help rebuild personality, empower individuals, and support their emotional, social, and physical wellbeing through personalized psychological care.",
+      },
+      {
+        question:
+          "What kinds of mental health issues or disruptions are addressed by the platform?",
+        answer:
+          "Aarogyam helps with disruptions, disabilities, and challenges related to mindset, emotional regulation, resilience, confidence, and self-esteem.",
+      },
+      {
+        question:
+          "Does Aarogyam offer holistic psychological support, including self-awareness and resilience building?",
+        answer:
+          "Yes, the platform offers holistic psychological support aimed at fostering self-awareness, resilience, and personal growth, guided by expert human resilience psychologists.",
+      },
+    ],
+  };
+
+  const categories = Object.keys(faqData);
+
+  const filteredFaqs =
+    searchQuery.trim() === ""
+      ? faqData[activeCategory]
+      : categories.flatMap((category) =>
+        faqData[category]
+          .filter(
+            (faq) =>
+              faq.question
+                .toLowerCase()
+                .includes(searchQuery.toLowerCase()) ||
+              faq.answer.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+          .map((faq) => ({ ...faq, category }))
+      );
+
+  const toggleQuestion = (key: string) => {
+    setOpenQuestions((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <ScrollView className="flex-1 px-4">
-        {/* Header */}
-        <View className="flex-row justify-between items-center mt-4 mb-6">
-          <View>
-            <Text className="text-2xl font-bold text-gray-900">Frequently Asked Questions</Text>
-            <Text className="text-gray-500">Find answers to common questions</Text>
-          </View>
-          <TouchableOpacity 
-            className="bg-white p-3 rounded-full shadow-sm"
-            onPress={() => router.back()}
-          >
-            <X size={20} color="#6b7280" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Search Bar */}
-        <View className="bg-white rounded-xl px-4 py-3 mb-6 shadow-sm">
-          <Text className="text-gray-500">Search FAQs...</Text>
-        </View>
-
-        {/* FAQ Categories */}
-        <View className="mb-6">
-          {faqCategories.map((category) => (
-            <View key={category.id} className="mb-3">
-              <TouchableOpacity
-                className="bg-white rounded-2xl p-4 flex-row items-center shadow-sm"
-                onPress={() => toggleCategory(category.id)}
-              >
-                <Text className="text-2xl mr-3">{category.icon}</Text>
-                <Text className="flex-1 font-semibold text-gray-900">{category.title}</Text>
-                <ChevronRight 
-                  size={20} 
-                  color="#9ca3af" 
-                  style={{ transform: [{ rotate: expandedCategory === category.id ? '90deg' : '0deg' }] }}
-                />
-              </TouchableOpacity>
-              
-              {expandedCategory === category.id && (
-                <View className="bg-gray-50 rounded-b-2xl p-4 mt-1">
-                  {category.faqs.map((faq, index) => (
-                    <View key={index} className="mb-4">
-                      <Text className="font-bold text-gray-900 mb-2">{faq.question}</Text>
-                      <Text className="text-gray-600">{faq.answer}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Still Need Help */}
-        <View className="bg-white rounded-2xl p-5 mb-6 shadow-sm">
-          <Text className="text-lg font-bold text-gray-900 mb-2">Still Need Help?</Text>
-          <Text className="text-gray-600 mb-4">
-            Can't find the answer you're looking for? Our support team is here to help.
+    <ScrollView className="flex-1 bg-[#fdf9f5]">
+      {/* TOP BANNER */}
+      <ImageBackground
+        source={require("../../assets/images/faq.png")}
+        resizeMode="cover"
+        className="w-full h-80 justify-center items-center"
+        imageStyle={{ opacity: 0.8 }}
+      >
+        <View className="px-6 items-center">
+          <Text className="text-gray-700 text-3xl font-bold mb-6">
+            Frequently Asked Questions
           </Text>
-          
-          <TouchableOpacity className="bg-teal-500 py-3 rounded-xl mb-3">
-            <Text className="text-center text-white font-semibold">Contact Support</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity>
-            <Text className="text-teal-500 text-center font-medium">Visit Help Center</Text>
+
+          {/* SEARCH */}
+          <View className="w-full bg-black/40 rounded-2xl p-4 flex-row items-center">
+            <Search size={22} color="white" className="mr-3" />
+            <TextInput
+              placeholder="Search questions..."
+              placeholderTextColor="#fff"
+              className="flex-1 text-white text-base"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+      </ImageBackground>
+
+      {/* CATEGORIES */}
+      {searchQuery.trim() === "" && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="px-4 mt-4"
+        >
+          {categories.map((category) => (
+            <TouchableOpacity
+              key={category}
+              onPress={() => setActiveCategory(category)}
+              className={`px-4 py-2 mr-3 rounded-lg ${activeCategory === category
+                ? "bg-orange-600"
+                : "bg-orange-100"
+                }`}
+            >
+              <Text
+                className={`font-semibold ${activeCategory === category
+                  ? "text-white"
+                  : "text-orange-700"
+                  }`}
+              >
+                {category}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
+      {/* FAQ LIST */}
+      <View className="px-4 mt-6">
+        {filteredFaqs.length === 0 ? (
+          <Text className="text-gray-500 text-center mt-10">
+            No results found.
+          </Text>
+        ) : (
+          filteredFaqs.map((faq, index) => {
+            const key = `${faq.category || activeCategory}-${index}`;
+            const open = openQuestions[key];
+
+            return (
+              <View
+                key={index}
+                className="bg-slate-300 rounded-xl p-4 mb-3 shadow-sm border-l-4 border-orange-200"
+              >
+                <TouchableOpacity
+                  onPress={() => toggleQuestion(key)}
+                  className="flex-row justify-between items-start"
+                >
+                  <Text className="text-gray-900 font-semibold flex-1 text-base">
+                    {faq.question}
+                  </Text>
+
+                  {open ? (
+                    <ChevronDown size={24} color="#ea580c" />
+                  ) : (
+                    <ChevronRight size={24} color="#6b7280" />
+                  )}
+                </TouchableOpacity>
+
+                {open && (
+                  <Text className="text-gray-600 mt-3 leading-6 text-sm border-t border-gray-100 pt-3">
+                    {faq.answer}
+                  </Text>
+                )}
+              </View>
+            );
+          })
+        )}
+      </View>
+
+      {/* CTA SECTION */}
+        <View className="items-center px-8">
+          <Text className="text-gray-700 text-2xl font-bold mb-2">
+            Still have questions?
+          </Text>
+
+          <Text className="text-gray-700/90 text-base mb-5 text-center">
+            Our care team is ready to assist you.
+          </Text>
+
+          <TouchableOpacity
+            onPress={() => router.push("/screens/contact")}
+            className="bg-[#0d493d] px-6 py-3 rounded-lg"
+          >
+            <Text className="text-white font-semibold text-base">
+              Contact Us
+            </Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </ScrollView>
   );
-}
+};
+
+export default FAQScreen;

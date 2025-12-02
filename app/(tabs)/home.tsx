@@ -1,290 +1,416 @@
 import { useRouter } from "expo-router";
 import {
-  Activity,
-  Bell,
+  ActivityIcon,
+  Apple,
+  ArrowRight,
   Calendar,
-  ChevronRight,
-  Droplets,
+  Dna,
+  Droplet,
   FileText,
   Pill,
-  Scale,
-  Stethoscope,
-  Video
+  Shield,
+  TrendingUp,
+  Users
 } from "lucide-react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { heightPercentage, isTablet, widthPercentage } from "../utils/responsive";
+import { reportAPI } from "../../utils/api";
 
-// Dark green theme colors
-const THEME = {
-  primary: "#0d9488", // dark green
-  primaryLight: "#14b8a6", // teal
-  primaryDark: "#0f766e", // darker teal
-  secondary: "#0ea5e9", // blue
-  background: "#f0fdfa", // light teal background
-  card: "#ffffff",
-  text: "#1e293b",
-  textSecondary: "#64748b",
-  border: "#e2e8f0",
-};
+// Define the MedicalReport type
+interface MedicalReport {
+  _id: string;
+  category: string;
+  date: string;
+  results?: any;
+  notes?: string;
+}
 
 export default function Home() {
   const router = useRouter();
-  const isTabletDevice = isTablet();
-  const [activeTipIndex, setActiveTipIndex] = useState(0);
+  const [reports, setReports] = useState<MedicalReport[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(null);
+  const [showReportModal, setShowReportModal] = useState(false);
 
-  // Health metrics data
-  const healthMetrics = [
-    { id: 1, title: "Weight", value: "70", unit: "kg", icon: Scale, color: "bg-green-100", iconColor: "#22c55e" },
-    { id: 2, title: "Blood Group", value: "O+", unit: "", icon: Droplets, color: "bg-red-100", iconColor: "#ef4444" },
-    { id: 3, title: "Height", value: "5'10\"", unit: "", icon: Scale, color: "bg-green-100", iconColor: "#22c55e" },
-    { id: 4, title: "Allergies", value: "None", unit: "", icon: Activity, color: "bg-blue-100", iconColor: "#3b82f6" },
-    { id: 5, title: "Heart Rate", value: "72", unit: "bpm", icon: Activity, color: "bg-red-100", iconColor: "#ef4444" },
-    { id: 6, title: "Blood Pressure", value: "120/80", unit: "mmHg", icon: Droplets, color: "bg-blue-100", iconColor: "#3b82f6" },
-    { id: 7, title: "Blood Sugar", value: "95", unit: "mg/dL", icon: Scale, color: "bg-purple-100", iconColor: "#8b5cf6" },
+  useEffect(() => {
+    fetchReports();
+  }, []);
 
-  ];
-
-  // Upcoming appointments
-  const appointments = [
-    { id: 1, name: "Dr. Priya Sharma", specialty: "Cardiologist", date: "Nov 14, 2025", time: "10:30 AM" },
-    { id: 2, name: "Dr. Rajesh Kumar", specialty: "General Physician", date: "Nov 16, 2025", time: "2:00 PM" },
-    { id: 3, name: "Dr. Akash Gupta", specialty: "Pediatrician", date: "Nov 18, 2025", time: "10:30 AM" },
-    { id: 4, name: "Dr. Neha Verma", specialty: "Dermatologist", date: "Nov 20, 2025", time: "1:00 PM" },
-  ];
-
-  // Health tips carousel
-  const healthTips = [
-    {
-      title: "Stay Hydrated",
-      content: "Drink at least 8 glasses of water daily to stay hydrated and maintain optimal health."
-    },
-    {
-      title: "Regular Exercise",
-      content: "Aim for at least 30 minutes of moderate exercise most days of the week for better cardiovascular health."
-    },
-    {
-      title: "Balanced Diet",
-      content: "Include a variety of fruits, vegetables, whole grains, and lean proteins in your daily meals."
-    },
-    {
-      title: "Adequate Sleep",
-      content: "Get 7-9 hours of quality sleep each night to support your immune system and overall well-being."
+  const fetchReports = async () => {
+    setLoading(true);
+    const { data, error } = await reportAPI.getReports();
+    setLoading(false);
+    
+    if (data) {
+      setReports(data.slice(0, 3)); // Show only the 3 most recent reports
     }
-  ];
-
-  // Function to handle tip navigation
-  const nextTip = () => {
-    setActiveTipIndex((prev) => (prev + 1) % healthTips.length);
   };
 
-  const prevTip = () => {
-    setActiveTipIndex((prev) => (prev - 1 + healthTips.length) % healthTips.length);
+  const openReportModal = (report: MedicalReport) => {
+    setSelectedReport(report);
+    setShowReportModal(true);
+  };
+
+  const closeReportModal = () => {
+    setShowReportModal(false);
+    setSelectedReport(null);
+  };
+
+  const renderReportResults = (report: MedicalReport) => {
+    if (!report.results) return null;
+    
+    // For blood test results, show key values
+    if (report.category === 'blood-test') {
+      const keys = Object.keys(report.results);
+      if (keys.length > 0) {
+        return (
+          <View className="mt-3">
+            <Text className="text-xs text-gray-500">Key Results:</Text>
+            <View className="flex-row flex-wrap mt-2">
+              {keys.slice(0, 3).map((key) => (
+                <Text key={key} className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                  {key}: {report.results[key] as string}
+                </Text>
+              ))}
+              {keys.length > 3 && (
+                <Text className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                  +{keys.length - 3} more
+                </Text>
+              )}
+            </View>
+          </View>
+        );
+      }
+    }
+    
+    // For urine test results, show key values
+    if (report.category === 'urine-test') {
+      const keys = Object.keys(report.results);
+      if (keys.length > 0) {
+        return (
+          <View className="mt-3">
+            <Text className="text-xs text-gray-500">Key Results:</Text>
+            <View className="flex-row flex-wrap mt-2">
+              {keys.slice(0, 3).map((key) => (
+                <Text key={key} className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                  {key}: {report.results[key] as string}
+                </Text>
+              ))}
+              {keys.length > 3 && (
+                <Text className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                  +{keys.length - 3} more
+                </Text>
+              )}
+            </View>
+          </View>
+        );
+      }
+    }
+    
+    return null;
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <ScrollView showsVerticalScrollIndicator={false} className="px-4">
-        {/* Header */}
-        <View className="flex-row justify-between items-center mt-4 mb-6">
-          <View>
-            <Text className="text-2xl font-bold text-gray-900">Hello, John!</Text>
-            <Text className="text-gray-500">How are you feeling today?</Text>
-          </View>
-          <TouchableOpacity 
-            className="bg-white border border-green-200 p-3 rounded-full shadow-sm"
-            onPress={() => router.push("/(tabs)/more")}
-          >
-            <Bell size={24} color="#0f766e" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Health Summary Card */}
-        <View className="bg-white border border-green-200 rounded-2xl p-5 mb-6 shadow-sm">
-          <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-lg font-bold text-gray-900">Health Summary</Text>
-            <TouchableOpacity onPress={() => router.push("/screens/healthMetrics")}>
-              <Text className="text-teal-600 font-medium">View All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          {/* 2x2 Grid Layout for Health Metrics */}
-          <View className="flex-row justify-between">
-            <View className="w-[48%]">
-              {healthMetrics.slice(0, 2).map((metric) => {
-                const Icon = metric.icon;
-                return (
-                  <View 
-                    key={metric.id} 
-                    className="bg-gray-50 border border-green-200 rounded-xl p-4 mb-3"
-                    style={{
-                      minHeight: isTabletDevice ? heightPercentage(12) : heightPercentage(10),
-                    }}
-                  >
-                    <View className={`${metric.color} w-10 h-10 rounded-full items-center justify-center mb-2`}>
-                      <Icon size={20} color={metric.iconColor} />
-                    </View>
-                    <Text className="text-gray-500 text-sm">{metric.title}</Text>
-                    <Text className="text-xl font-bold text-gray-900 mt-1">
-                      {metric.value} <Text className="text-gray-500 text-sm font-normal">{metric.unit}</Text>
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-            
-            <View className="w-[48%]">
-              {healthMetrics.slice(2, 4).map((metric) => {
-                const Icon = metric.icon;
-                return (
-                  <View 
-                    key={metric.id} 
-                    className="bg-gray-50 border border-green-200 rounded-xl p-4 mb-3"
-                    style={{
-                      minHeight: isTabletDevice ? heightPercentage(12) : heightPercentage(10),
-                    }}
-                  >
-                    <View className={`${metric.color} w-10 h-10 rounded-full items-center justify-center mb-2`}>
-                      <Icon size={20} color={metric.iconColor} />
-                    </View>
-                    <Text className="text-gray-500 text-sm">{metric.title}</Text>
-                    <Text className="text-xl font-bold text-gray-900 mt-1">
-                      {metric.value} <Text className="text-gray-500 text-sm font-normal">{metric.unit}</Text>
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-
-        {/* Quick Actions */}
-        <Text className="text-lg font-bold text-gray-900 mb-4">Quick Actions</Text>
-        <View className="flex-row  justify-between mb-6">
-          <View className="w-[48%] ">
-            <QuickActionButton 
-              icon={<Calendar size={24} color="#0f766e" />} 
-              title="Appointments" 
-              onPress={() => router.push("/(tabs)/appointment")} 
-              color="bg-teal-50"
-              width={isTabletDevice ? widthPercentage(48) : widthPercentage(48)}
-            />
-            <QuickActionButton 
-              icon={<FileText size={24} color="#0f766e" />} 
-              title="Records" 
-              onPress={() => router.push("/screens/records")} 
-              color="bg-teal-50"
-              width={isTabletDevice ? widthPercentage(48) : widthPercentage(48)}
-            />
-          </View>
-          
-          <View className="w-[48%]">
-            <QuickActionButton 
-              icon={<Video size={24} color="#0f766e" />} 
-              title="Video Consult" 
-              onPress={() => router.push("/(tabs)/appointment")} 
-              color="bg-teal-50"
-              width={isTabletDevice ? widthPercentage(48) : widthPercentage(48)}
-            />
-            <QuickActionButton 
-              icon={<Pill size={24} color="#0f766e" />} 
-              title="Medicines" 
-              onPress={() => router.push("/screens/medicines")} 
-              color="bg-teal-50"
-              width={isTabletDevice ? widthPercentage(48) : widthPercentage(48)}
-            />
-          </View>
-        </View>
-
-        {/* Upcoming Appointments */}
-        <View className="mb-6">
-          <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-lg font-bold text-gray-900">Upcoming Appointments</Text>
-            <TouchableOpacity onPress={() => router.push("/(tabs)/appointment")}>
-              <Text className="text-teal-600 font-medium">View All</Text>
-            </TouchableOpacity>
-          </View>
-
-          {appointments.map((appointment) => (
-            <TouchableOpacity 
-              key={appointment.id}
-              className="bg-white rounded-2xl p-4 mb-3 flex-row items-center shadow-sm"
-              onPress={() => router.push(`/screens/appointment?appointmentId=${appointment.id}`)}
-              style={{
-                minHeight: isTabletDevice ? heightPercentage(12) : heightPercentage(10),
-              }}
-            >
-              <View className="w-12 h-12 bg-teal-100 rounded-full justify-center items-center mr-3">
-                <Stethoscope color="#0f766e" size={24} />
-              </View>
-              
-              <View className="flex-1">
-                <Text className="font-semibold text-gray-900">{appointment.name}</Text>
-                <Text className="text-gray-500 text-sm">{appointment.specialty}</Text>
-                <View className="flex-row mt-1">
-                  <Text className="text-gray-500 text-xs">📅 {appointment.date}</Text>
-                  <Text className="text-gray-500 text-xs ml-3">⏰ {appointment.time}</Text>
-                </View>
-              </View>
-              
-              <ChevronRight color="#9ca3af" size={20} />
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Health Tips Carousel - Enhanced Design */}
-        <View className="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-5 mb-6 shadow-lg">
-          <View className="flex-row justify-between items-center mb-3">
-            <View className="flex-row items-center">
-              <View className="w-8 h-8 rounded-full bg-white/20 items-center justify-center mr-2">
-                <Activity size={18} color="white" />
-              </View>
-              <Text className="text-gray-900 font-bold text-lg">Health Tips</Text>
-            </View>
-            <View className="flex-row">
-              <TouchableOpacity 
-                className="text-black border border-green-400 p-1 rounded-full mr-2"
-                onPress={prevTip}
-              >
-                <Text className="text-gray-900 text-lg px-2">‹</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                className="text-black border border-green-400 p-1 rounded-full"
-                onPress={nextTip}
-              >
-                <Text className="text-gray-900 text-lg px-2">›</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          
-          <View className="mb-4">
-            <Text className="text-gray-900 font-bold text-xl mb-2">
-              {healthTips[activeTipIndex].title}
-            </Text>
-            <Text className="text-gray-900 text-base leading-6">
-              {healthTips[activeTipIndex].content}
-            </Text>
-          </View>
-          
+    <SafeAreaView className="flex-1 bg-white">
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* ---------------------- HEADER ------------------------- */}
+        <View className="bg-teal-600 mx-4 mt-3 rounded-3xl p-5">
           <View className="flex-row justify-between items-center">
-            <View className="flex-row">
-              {healthTips.map((_, index) => (
-                <View 
-                  key={index}
-                  className={`w-3 h-3 rounded-full mx-1 ${
-                    index === activeTipIndex ? "bg-white" : "bg-white/30"
-                  }`}
-                />
+            <View>
+              <Text className="text-white text-xl font-semibold">
+                Welcome Back!
+              </Text>
+              <Text className="text-white/80 text-sm mt-1">
+                How are you feeling today?
+              </Text>
+            </View>
+          </View>
+
+          {/* Health Tip */}
+          <View className="px-4 mt-6 mb-10">
+            <Text className="text-white font-bold text-lg">
+              Health Tip of the Day
+            </Text>
+
+            <Text className="text-white/90 mt-2 text-sm leading-5">
+              Drink at least 8 glasses of water daily to stay hydrated and maintain optimal health.
+            </Text>
+          </View>
+        </View>
+
+        {/* ---------------------- QUICK ACTIONS ------------------------- */}
+        <Text className="text-lg font-semibold mt-6 mb-3 px-4">Quick Actions</Text>
+
+        <View className="flex-row justify-between px-4 flex-wrap gap-y-4">
+          <QuickButton
+            icon={<Calendar size={26} color="white" />}
+            title="Book"
+            bg="bg-blue-500"
+            onPress={() => router.push("/screens/appointment")}
+          />
+
+          <QuickButton
+            icon={<ActivityIcon size={26} color="white" />}
+            title="Activity"
+            bg="bg-purple-500"
+            onPress={() => router.push("/screens/activity")}
+          />
+
+          <QuickButton
+            icon={<FileText size={26} color="white" />}
+            title="Records"
+            bg="bg-teal-500"
+            onPress={() => router.push("/screens/records")}
+          />
+
+          <QuickButton
+            icon={<Pill size={26} color="white" />}
+            title="Meds"
+            bg="bg-orange-500"
+            onPress={() => router.push("/screens/meds")}
+          />
+        </View>
+
+        {/* ---------------------- MEDICAL REPORTS ------------------------- */}
+        <View className="mt-12 px-4">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-semibold text-gray-900">Your Medical Reports</Text>
+            <TouchableOpacity onPress={() => router.push("/screens/records" as any)}>
+              <Text className="text-teal-600 font-medium">View all</Text>
+            </TouchableOpacity>
+          </View>
+          {loading ? (
+            <View className="bg-white rounded-2xl p-4 shadow-sm">
+              <Text className="text-gray-500 text-center py-4">Loading reports...</Text>
+            </View>
+          ) : reports.length > 0 ? (
+            <View className="space-y-3">
+              {reports.map((report: MedicalReport) => (
+                <TouchableOpacity 
+                  key={report._id} 
+                  className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"
+                  onPress={() => openReportModal(report)}
+                >
+                  <View className="flex-row justify-between items-start">
+                    <View className="flex-1">
+                      <Text className="font-semibold text-gray-900 capitalize text-lg">{report.category}</Text>
+                      <Text className="text-gray-500 text-sm mt-1">
+                        {new Date(report.date).toLocaleDateString()}
+                      </Text>
+                      <View className="flex-row mt-2">
+                        <Text className="text-xs bg-teal-100 text-teal-800 px-2.5 py-1 rounded capitalize">
+                          {report.category}
+                        </Text>
+                      </View>
+                      {renderReportResults(report)}
+                    </View>
+                  </View>
+                </TouchableOpacity>
               ))}
             </View>
-            
-            <TouchableOpacity 
-              className="bg-green-400 px-4 py-1 rounded-full text-white"
-              onPress={nextTip}
-            >
-              <Text className="text-white text-sm">Next Tip</Text>
+          ) : (
+            <View className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+              <Text className="text-gray-500 text-center py-4">No medical reports available yet.</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Report Detail Modal */}
+        {showReportModal && selectedReport && (
+          <View className="absolute inset-0 bg-black/50 z-50 justify-center items-center p-4">
+            <View className="bg-white rounded-3xl p-6 w-full max-w-md max-h-[80%]">
+              <View className="flex-row justify-between items-center mb-4">
+                <Text className="text-xl font-bold text-gray-900 capitalize">{selectedReport.category}</Text>
+                <TouchableOpacity onPress={closeReportModal}>
+                  <Text className="text-teal-600 font-bold">Close</Text>
+                </TouchableOpacity>
+              </View>
+              
+              <ScrollView className="max-h-[60vh]">
+                <View className="mb-4">
+                  <Text className="text-gray-500 text-sm">Category</Text>
+                  <Text className="text-gray-900 capitalize">{selectedReport.category}</Text>
+                </View>
+                
+                <View className="mb-4">
+                  <Text className="text-gray-500 text-sm">Date</Text>
+                  <Text className="text-gray-900">{new Date(selectedReport.date).toLocaleDateString()}</Text>
+                </View>
+                
+                {selectedReport.results && (
+                  <View className="mb-4">
+                    <Text className="text-gray-500 text-sm">Results</Text>
+                    <View className="bg-gray-50 rounded-xl p-3 mt-1">
+                      {Object.entries(selectedReport.results).map(([key, value]) => (
+                        <View key={key} className="flex-row justify-between py-1">
+                          <Text className="text-gray-700 capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}</Text>
+                          <Text className="text-gray-900 font-medium">{String(value)}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+                
+                {selectedReport.notes && (
+                  <View className="mb-4">
+                    <Text className="text-gray-500 text-sm">Notes</Text>
+                    <Text className="text-gray-900">{selectedReport.notes}</Text>
+                  </View>
+                )}
+                
+                <TouchableOpacity 
+                  className="bg-teal-600 py-3 rounded-2xl items-center mt-4"
+                  onPress={() => {
+                    closeReportModal();
+                    router.push({
+                      pathname: "/screens/reportDetail",
+                      params: { reportId: selectedReport._id }
+                    } as any);
+                  }}
+                >
+                  <Text className="text-white font-bold">View Full Report</Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+          </View>
+        )}
+
+        {/* ---------------------- BIOLOGICAL ASSESSMENT ------------------------- */}
+        <View className="mt-12 px-4">
+          <View className="flex-row justify-between">
+            {/* Card 1 */}
+            <InfoCard
+              icon={<ActivityIcon size={22} color="#0d9488" />}
+              title="15 Minutes"
+              description="Quick and comprehensive assessment"
+            />
+
+            {/* Card 2 */}
+            <InfoCard
+              icon={<Shield size={22} color="#0d9488" />}
+              title="Science-Based"
+              description="Validated by research and clinical data"
+            />
+
+            {/* Card 3 */}
+            <InfoCard
+              icon={<TrendingUp size={22} color="#0d9488" />}
+              title="Actionable Insights"
+              description="Personalized recommendations"
+            />
+          </View>
+
+          {/* CTA Button */}
+          <TouchableOpacity
+            onPress={() => router.push("/screens/BiologicalAssessment")}
+            className="bg-teal-600 mt-8 rounded-xl py-4 flex-row justify-center items-center"
+          >
+            <Text className="text-white font-semibold text-lg">
+              Start Your Assessment
+            </Text>
+            <ArrowRight size={18} color="#fff" className="ml-2" />
+          </TouchableOpacity>
+
+          <Text className="text-center text-gray-500 text-xs mt-3">
+            Free • No registration required • Results in 5 minutes
+          </Text>
+        </View>
+
+        {/* ---------------------- SERVICES ------------------------- */}
+        <View className="mt-12 px-4">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-semibold text-gray-900">Our Services</Text>
+            <TouchableOpacity onPress={() => router.push("/screens/detailed" as any)}>
+              <Text className="text-teal-600 font-medium">View more</Text>
             </TouchableOpacity>
+          </View>
+
+          <View className="space-y-5">
+            {/* Service Components */}
+            <ServiceCard
+              icon={<Users size={28} color="#1E3A8A" />}
+              title="Precision Medicine"
+              subtitle="Personalized Health Protocol"
+              color="bg-blue-50"
+              onPress={() =>
+                router.push({
+                  pathname: "/screens/service",
+                  params: {
+                    data: JSON.stringify({
+                      title: "Precision Medicine",
+                      subtitle: "Personalized Health Protocol",
+                      description:
+                        "AI-powered diagnostics & predictive health insights tailored to your biology.",
+                      gradient: ["#3B82F6", "#1E40AF"],
+                    }),
+                  },
+                })
+              }
+            />
+
+            <ServiceCard
+              icon={<Dna size={28} color="#047857" />}
+              title="Sexual Wellness"
+              subtitle="Men’s Health Optimization"
+              color="bg-emerald-50"
+              onPress={() =>
+                router.push({
+                  pathname: "/screens/service",
+                  params: {
+                    data: JSON.stringify({
+                      title: "Sexual Wellness",
+                      subtitle: "Men’s Health Optimization",
+                      description:
+                        "Hormone optimization, sexual health, fertility & vitality restoration.",
+                      gradient: ["#10B981", "#059669"],
+                    }),
+                  },
+                })
+              }
+            />
+
+            <ServiceCard
+              icon={<Apple size={28} color="#C2410C" />}
+              title="Nutrition Service"
+              subtitle="Balanced Living Support"
+              color="bg-orange-50"
+              onPress={() =>
+                router.push({
+                  pathname: "/screens/service",
+                  params: {
+                    data: JSON.stringify({
+                      title: "Nutrition Service",
+                      subtitle: "Healthy Eating, Balanced Living",
+                      description:
+                        "Personalized nutrition plans based on genetics and lifestyle.",
+                      gradient: ["#F97316", "#EA580C"],
+                    }),
+                  },
+                })
+              }
+            />
+
+            <ServiceCard
+              icon={<Droplet size={28} color="#0E7490" />}
+              title="IV Therapy"
+              subtitle="Energy & Recovery Boost"
+              color="bg-cyan-50"
+              onPress={() =>
+                router.push({
+                  pathname: "/screens/service",
+                  params: {
+                    data: JSON.stringify({
+                      title: "IV Therapy",
+                      subtitle: "Hydration • Energy • Recovery",
+                      description:
+                        "Custom IV drips for immunity, detox, and rapid recovery.",
+                      gradient: ["#06B6D4", "#0891B2"],
+                    }),
+                  },
+                })
+              }
+            />
           </View>
         </View>
       </ScrollView>
@@ -292,34 +418,41 @@ export default function Home() {
   );
 }
 
-/* ---------------------------------------
-        Reusable Components
----------------------------------------- */
+/* -----------------------------------------
+        REUSABLE COMPONENTS
+------------------------------------------- */
 
-interface QuickActionButtonProps {
-  icon: React.ReactNode;
-  title: string;
-  onPress: () => void;
-  color: string;
-  width: number;
-}
-
-const QuickActionButton: React.FC<QuickActionButtonProps> = ({ icon, title, onPress, color, width }) => (
-  <TouchableOpacity
-    onPress={onPress}
-    activeOpacity={0.7}
-    className="items-center mb-3"
-    style={{ width }}
-  >
-    <View className={`${color} rounded-2xl justify-center items-center mb-2`}
-      style={{
-        width: width * 0.6,
-        height: width * 0.6,
-        minHeight: 80,
-      }}
-    >
+const QuickButton = ({ icon, title, bg, onPress }: { icon: React.ReactNode; title: string; bg: string; onPress: () => void }) => (
+  <TouchableOpacity onPress={onPress} activeOpacity={0.7} className="items-center">
+    <View className={`w-14 h-14 rounded-2xl ${bg} justify-center items-center`}>
       {icon}
     </View>
-    <Text className="text-gray-700 text-xs text-center">{title}</Text>
+    <Text className="mt-1 text-gray-600 text-sm">{title}</Text>
+  </TouchableOpacity>
+);
+
+const InfoCard = ({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) => (
+  <View className="bg-white rounded-2xl p-5 shadow-sm w-[32%] items-center border border-gray-100">
+    <View className="w-12 h-12 rounded-full bg-teal-50 items-center justify-center mb-3">
+      {icon}
+    </View>
+    <Text className="text-base font-semibold text-gray-900 text-center">{title}</Text>
+    <Text className="text-xs text-gray-500 text-center mt-1">{description}</Text>
+  </View>
+);
+
+const ServiceCard = ({ icon, title, subtitle, color, onPress }: { icon: React.ReactNode; title: string; subtitle: string; color: string; onPress: () => void }) => (
+  <TouchableOpacity
+    className={`${color} rounded-2xl p-5 flex-row items-center shadow-sm border border-gray-100`}
+    activeOpacity={0.9}
+  >
+    <View className="w-14 h-14 rounded-xl bg-white/40 justify-center items-center mr-4">
+      {icon}
+    </View>
+
+    <View className="flex-1">
+      <Text className="font-semibold text-base text-gray-900">{title}</Text>
+      <Text className="text-gray-500 text-sm">{subtitle}</Text>
+    </View>
   </TouchableOpacity>
 );

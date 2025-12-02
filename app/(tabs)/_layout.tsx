@@ -1,74 +1,82 @@
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import {
-    Calendar,
-    Home,
-    MoreHorizontal,
-    Stethoscope,
-    User,
-    Users2
+  CalendarCheck,
+  Home,
+  MoreHorizontal,
+  User,
+  Users,
+  Activity
 } from "lucide-react-native";
+import React, { useEffect } from "react";
+import { isAuthenticated } from "../../utils/twilioAuth";
 
 export default function TabsLayout() {
+  const router = useRouter();
+
+  useEffect(() => {
+    // Check authentication status when tabs layout loads
+    const checkAuth = async () => {
+      const authenticated = await isAuthenticated();
+      if (!authenticated) {
+        router.replace("/screens/signin");
+      }
+    };
+
+    checkAuth();
+  }, []);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#0f766e", // Dark green theme
-        tabBarStyle: {
-          backgroundColor: "#ffffff",
-          borderTopWidth: 1,
-          borderTopColor: "#e5e7eb",
-          paddingBottom: 5,
-          paddingTop: 5,
-          height: 60,
-        },
+        tabBarActiveTintColor: "#0d493d",
       }}
     >
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
-          tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+          tabBarIcon: ({ color }) => <Home color={color} size={22} />,
         }}
       />
 
       <Tabs.Screen
-        name="appointment"
+        name="Appointment"
         options={{
           title: "Appointments",
-          tabBarIcon: ({ color, size }) => <Calendar color={color} size={size} />,
+          tabBarIcon: ({ color }) => <CalendarCheck color={color} size={22} />,
         }}
       />
 
       <Tabs.Screen
-        name="doctors"
+        name="activity"
         options={{
-          title: "Doctors",
-          tabBarIcon: ({ color, size }) => <Stethoscope color={color} size={size} />,
+          title: "Activity",
+          tabBarIcon: ({ color }) => <Activity color={color} size={22} />,
         }}
       />
 
       <Tabs.Screen
         name="team"
         options={{
-          title: "Team",
-          tabBarIcon: ({ color, size }) => <Users2 color={color} size={size} />,
+          title: "Our Team",
+          tabBarIcon: ({ color }) => <Users color={color} size={22} />,
         }}
       />
 
       <Tabs.Screen
         name="more"
         options={{
-          title: "More",
-          tabBarIcon: ({ color, size }) => <MoreHorizontal color={color} size={size} />,
+          title: "more",
+          tabBarIcon: ({ color }) => <MoreHorizontal color={color} size={22} />,
         }}
       />
 
       <Tabs.Screen
-        name="profile"
+        name="Profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color, size }) => <User color={color} size={size} />,
+          tabBarIcon: ({ color }) => <User color={color} size={22} />,
         }}
       />
     </Tabs>

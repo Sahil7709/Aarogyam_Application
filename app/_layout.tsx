@@ -1,67 +1,52 @@
-import {
-    Inter_400Regular,
-    Inter_700Bold,
-} from "@expo-google-fonts/inter";
-import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { Stack, useRouter, useSegments } from "expo-router";
 import "../global.css";
-
-// Keep the splash screen visible while we fetch resources
-SplashScreen.preventAutoHideAsync();
+import { StatusBar } from "expo-status-bar";
+import React, { useEffect } from "react";
+import { isAuthenticated, initAuthToken } from "../utils/twilioAuth";
 
 export default function RootLayout() {
-
-const [loaded] = useFonts({
-  Inter_400Regular,
-  Inter_700Bold,
-});
+  const router = useRouter();
+  const segments = useSegments();
 
   useEffect(() => {
-    if (loaded) {
-      // Hide the splash screen after the font has loaded
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
+    // Initialize auth token and check authentication status
+    const initializeApp = async () => {
+      // Initialize the auth token in API utility
+      await initAuthToken();
+      
+      // Check authentication status
+      const authenticated = await isAuthenticated();
+      const inSignin = segments[segments.length - 1] === "signin";
+      const inSignup = segments[segments.length - 1] === "signup";
+      const inTabsGroup = segments[0] === "(tabs)";
 
-  if (!loaded) {
-    return null;
-  }
+      // If user is authenticated and trying to access auth screens, redirect to home
+      if (authenticated && (inSignin || inSignup)) {
+        router.replace("/(tabs)/home");
+      }
+      // If user is not authenticated and trying to access protected screens, redirect to signin
+      else if (!authenticated && inTabsGroup) {
+        router.replace("/screens/signin");
+      }
+    };
+
+    initializeApp();
+  }, [segments]);
 
   return (
     <>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerShown: false,
-          animation: 'slide_from_right',
+          headerShown: false, // Hide headers globally
+          animation: 'slide_from_right', // Smooth transitions
         }}
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="screens/signin" />
         <Stack.Screen name="screens/signup" />
-        <Stack.Screen name="screens/appointment" />
-        <Stack.Screen name="screens/records" />
-        <Stack.Screen name="screens/healthMetrics" />
-        <Stack.Screen name="screens/team" />
-        <Stack.Screen name="screens/healthPackages" />
-        <Stack.Screen name="screens/labTests" />
-        <Stack.Screen name="screens/medicines" />
-        <Stack.Screen name="screens/helpCenter" />
-        <Stack.Screen name="screens/contactUs" />
-        <Stack.Screen name="screens/faq" />
-        <Stack.Screen name="screens/emergency" />
-        <Stack.Screen name="screens/settings" />
-        <Stack.Screen name="screens/notifications" />
-        <Stack.Screen name="screens/privacy" />
-        <Stack.Screen name="screens/terms" />
-        <Stack.Screen name="screens/blog" />
-        <Stack.Screen name="screens/rateUs" />
-        <Stack.Screen name="screens/share" />
-        <Stack.Screen name="screens/profile" />
+        <Stack.Screen name="screens/reportDetail" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </>

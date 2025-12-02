@@ -39,7 +39,8 @@
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-health-connect"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -48,9 +49,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "b25c2765-3447-46e4-8a1f-00fff2a10d2c"
+        "projectId": "a8b4fb40-2318-48b5-91e4-9e4f49888d5a"
       }
     },
-    "owner": "sahil7709"
+    "owner": "shashank087"
   }
 }
