@@ -242,6 +242,40 @@ export const contactAPI = {
   },
 };
 
+// Chat
+export const chatAPI = {
+  createConversation: async (title?: string) => {
+    return apiRequest('/chat', { method: 'POST', body: { title } });
+  },
+  getConversations: async () => {
+    return apiRequest('/chat', { method: 'GET' });
+  },
+  getConversationById: async (id: string) => {
+    return apiRequest(`/chat/${id}`, { method: 'GET' });
+  },
+  sendMessage: async (conversationId: string, content: string) => {
+    return apiRequest(`/chat/${conversationId}/messages`, {
+      method: 'POST',
+      body: {
+        sender: 'user',
+        content
+      }
+    });
+  },
+  addAIResponse: async (conversationId: string, content: string) => {
+    return apiRequest(`/chat/${conversationId}/messages`, {
+      method: 'POST',
+      body: {
+        sender: 'ai',
+        content
+      }
+    });
+  },
+  deleteConversation: async (id: string) => {
+    return apiRequest(`/chat/${id}`, { method: 'DELETE' });
+  }
+};
+
 export default {
   API_BASE_URL,
   setAuthToken,
@@ -252,4 +286,5 @@ export default {
   appointmentAPI,
   reportAPI,
   contactAPI,
+  chatAPI
 };

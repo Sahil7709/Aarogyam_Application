@@ -7,6 +7,7 @@ import {
   Dna,
   Droplet,
   FileText,
+  MessageCircle,
   Pill,
   Shield,
   TrendingUp,
@@ -165,10 +166,10 @@ export default function Home() {
           />
 
           <QuickButton
-            icon={<Pill size={26} color="white" />}
-            title="Meds"
-            bg="bg-orange-500"
-            onPress={() => router.push("/screens/meds")}
+            icon={<MessageCircle size={26} color="white" />}
+            title="Chat"
+            bg="bg-green-500"
+            onPress={() => router.push("/screens/chat")}
           />
         </View>
 

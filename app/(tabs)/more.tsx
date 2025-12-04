@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Heart,
   HelpCircle,
+  MessageCircle,
   Lock,
   Mail,
   Settings,
@@ -24,7 +25,7 @@ export default function More() {
       items: [
         { id: 1, title: 'FAQ', icon: HelpCircle, screen: 'screens/faq' },
         { id: 2, title: 'Contact Us', icon: Mail, screen: 'screens/contact' },
-        // { id: 3, title: 'Help Center', icon: Info, screen: 'screens/helpcenter' },
+        { id: 3, title: 'Medical Assistant', icon: MessageCircle, screen: 'screens/chat' },
       ]
     },
     {

@@ -14,6 +14,7 @@ export default function Activity() {
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [steps, setSteps] = useState<any[]>([]);
   const [heartRate, setHeartRate] = useState<any[]>([]);
+  const [initializationError, setInitializationError] = useState<string | null>(null);
 
   useEffect(() => {
     initHealthConnect();
@@ -23,6 +24,7 @@ export default function Activity() {
     try {
       const result = await initializeHealthConnect();
       setIsInitialized(result);
+      setInitializationError(null);
       
       if (result) {
         const grantedPermissions = await getHealthConnectPermissions();
@@ -30,11 +32,17 @@ export default function Activity() {
       }
     } catch (error) {
       console.error('Error initializing Health Connect:', error);
-      Alert.alert('Error', 'Failed to initialize Health Connect');
+      setInitializationError(error instanceof Error ? error.message : 'Unknown error');
+      // Don't show alert for initialization errors to avoid disrupting the user experience
     }
   };
 
   const requestPermissions = async () => {
+    if (!isInitialized) {
+      Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      return;
+    }
+    
     try {
       const permissionsToRequest: Permission[] = [
         { accessType: 'read', recordType: 'Steps' },
@@ -56,6 +64,11 @@ export default function Activity() {
   };
 
   const readSteps = async () => {
+    if (!isInitialized) {
+      Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      return;
+    }
+    
     try {
       const result = await readHealthConnectRecords({
         recordType: 'Steps',
@@ -75,6 +88,11 @@ export default function Activity() {
   };
 
   const readHeartRate = async () => {
+    if (!isInitialized) {
+      Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      return;
+    }
+    
     try {
       const result = await readHealthConnectRecords({
         recordType: 'HeartRate',
@@ -94,6 +112,11 @@ export default function Activity() {
   };
 
   const openSettings = async () => {
+    if (!isInitialized) {
+      Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      return;
+    }
+    
     try {
       await openHealthConnectSettingsPage();
     } catch (error) {
@@ -106,39 +129,45 @@ export default function Activity() {
     <ScrollView className="flex-1 bg-white p-4">
       <Text className="text-2xl font-bold text-center mb-6 text-blue-600">Health Connect</Text>
       
-      <View className="mb-6 p-4 bg-blue-50 rounded-lg">
-        <Text className="text-lg font-semibold mb-2">Status</Text>
-        <Text>Initialized: {isInitialized ? 'Yes' : 'No'}</Text>
-        <Text>Permissions Granted: {permissions.length}</Text>
-      </View>
+      {initializationError ? (
+        <View className="mb-6 p-4 bg-red-50 rounded-lg">
+          <Text className="text-lg font-semibold mb-2 text-red-700">Health Connect Unavailable</Text>
+          <Text className="text-red-600">
+            Health Connect is not available in Expo Go. Please use a development build or physical device with Health Connect installed.
+          </Text>
+        </View>
+      ) : (
+        <View className="mb-6 p-4 bg-blue-50 rounded-lg">
+          <Text className="text-lg font-semibold mb-2">Status</Text>
+          <Text>Initialized: {isInitialized ? 'Yes' : 'No'}</Text>
+          <Text>Permissions Granted: {permissions.length}</Text>
+        </View>
+      )}
       
       <View className="mb-6">
         <TouchableOpacity 
-          className="bg-blue-500 py-3 px-4 rounded-lg mb-3"
+          className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-blue-500' : 'bg-gray-400'}`}
           onPress={requestPermissions}
-          disabled={!isInitialized}
         >
           <Text className="text-white text-center font-semibold">Request Permissions</Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          className="bg-green-500 py-3 px-4 rounded-lg mb-3"
+          className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-green-500' : 'bg-gray-400'}`}
           onPress={readSteps}
-          disabled={!isInitialized || permissions.length === 0}
         >
           <Text className="text-white text-center font-semibold">Read Steps Data</Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          className="bg-purple-500 py-3 px-4 rounded-lg mb-3"
+          className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-purple-500' : 'bg-gray-400'}`}
           onPress={readHeartRate}
-          disabled={!isInitialized || permissions.length === 0}
         >
           <Text className="text-white text-center font-semibold">Read Heart Rate Data</Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          className="bg-gray-500 py-3 px-4 rounded-lg"
+          className={`py-3 px-4 rounded-lg ${isInitialized ? 'bg-gray-500' : 'bg-gray-400'}`}
           onPress={openSettings}
         >
           <Text className="text-white text-center font-semibold">Open Health Connect Settings</Text>
