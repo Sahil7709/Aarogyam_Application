@@ -74,7 +74,9 @@ const ChatScreen = () => {
     try {
       const { data, error } = await chatAPI.createConversation('Medical Consultation');
       if (data) {
-        setConversation(data);
+        // Extract the actual conversation object from the nested data structure
+        const conversationData = data.data || data;
+        setConversation(conversationData);
         setMessages([]);
       } else {
         Alert.alert('Error', error || 'Failed to create conversation');
@@ -92,8 +94,10 @@ const ChatScreen = () => {
     try {
       const { data, error } = await chatAPI.getConversationById(conversationId);
       if (data) {
-        setConversation(data);
-        setMessages(data.messages || []);
+        // Extract the actual conversation object from the nested data structure
+        const conversationData = data.data || data;
+        setConversation(conversationData);
+        setMessages(conversationData.messages || []);
       } else {
         Alert.alert('Error', error || 'Failed to load conversation');
       }
@@ -122,9 +126,11 @@ const ChatScreen = () => {
       // Send message to backend
       const { data, error } = await chatAPI.sendMessage(conversation._id, inputText.trim());
       if (data) {
+        // Extract the actual conversation object from the nested data structure
+        const conversationData = data.data || data;
         // Update conversation with the full data including AI response
-        setConversation(data);
-        setMessages(data.messages);
+        setConversation(conversationData);
+        setMessages(conversationData.messages);
       } else {
         // If there was an error, remove the user message and show error
         setMessages(prev => prev.filter(msg => msg !== userMessage));
