@@ -5,7 +5,6 @@ import {
   MoreHorizontal,
   User,
   Users,
-  Activity
 } from "lucide-react-native";
 import React, { useEffect } from "react";
 import { isAuthenticated } from "../../utils/twilioAuth";
@@ -45,14 +44,6 @@ export default function TabsLayout() {
         options={{
           title: "Appointments",
           tabBarIcon: ({ color }) => <CalendarCheck color={color} size={22} />,
-        }}
-      />
-
-      <Tabs.Screen
-        name="activity"
-        options={{
-          title: "Activity",
-          tabBarIcon: ({ color }) => <Activity color={color} size={22} />,
         }}
       />
 
