@@ -17,8 +17,6 @@
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false,
       "package": "com.sahil7709.Aarogyam"
     },
     "web": {
@@ -39,7 +37,6 @@
           }
         }
       ],
-      "expo-web-browser",
       "expo-health-connect",
       [
         "expo-build-properties",
@@ -59,9 +56,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "a8b4fb40-2318-48b5-91e4-9e4f49888d5a"
+        "projectId": "4a8a3b4d-14e9-4709-bc01-aae535f4585e"
       }
     },
-    "owner": "shashank087"
+    "owner": "sahil3645"
   }
 }
