@@ -11,13 +11,35 @@ import type {
   Permission,
 } from 'react-native-health-connect';
 
+// Check if Health Connect is available (graceful degradation for Expo Go)
+const isHealthConnectAvailable = (): boolean => {
+  // In Expo Go, native modules like react-native-health-connect are not available
+  // We can check if the module is properly linked by trying to access a function
+  try {
+    // This will throw an error in Expo Go but work in a development build
+    return typeof initialize === 'function';
+  } catch (error) {
+    return false;
+  }
+};
+
 // Initialize Health Connect
 export const initializeHealthConnect = async (): Promise<boolean> => {
+  // First check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    console.warn('Health Connect is not available (likely running in Expo Go)');
+    return false;
+  }
+  
   try {
     const result = await initialize();
     return result;
   } catch (error) {
     console.error('Failed to initialize Health Connect:', error);
+    // Check if the error is specifically about the module not being linked
+    if (error instanceof Error && error.message.includes("doesn't seem to be linked")) {
+      console.warn('Health Connect module not linked - this is expected in Expo Go');
+    }
     return false;
   }
 };
@@ -26,6 +48,12 @@ export const initializeHealthConnect = async (): Promise<boolean> => {
 export const requestHealthConnectPermissions = async (
   permissions: Permission[]
 ): Promise<Permission[]> => {
+  // Check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    console.warn('Health Connect is not available (likely running in Expo Go)');
+    return [];
+  }
+  
   try {
     const result = await requestPermission(permissions);
     return result as Permission[];
@@ -37,6 +65,11 @@ export const requestHealthConnectPermissions = async (
 
 // Read health records
 export const readHealthConnectRecords = async (request: any): Promise<any> => {
+  // Check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    throw new Error('Health Connect is not available (likely running in Expo Go)');
+  }
+  
   try {
     // @ts-ignore - Type issue with react-native-health-connect types
     const result = await readRecords(request);
@@ -49,6 +82,11 @@ export const readHealthConnectRecords = async (request: any): Promise<any> => {
 
 // Get granted permissions
 export const getHealthConnectPermissions = async (): Promise<Permission[]> => {
+  // Check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    return [];
+  }
+  
   try {
     const result = await getGrantedPermissions();
     return result as Permission[];
@@ -60,6 +98,11 @@ export const getHealthConnectPermissions = async (): Promise<Permission[]> => {
 
 // Revoke all permissions
 export const revokeHealthConnectPermissions = async (): Promise<void> => {
+  // Check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    return;
+  }
+  
   try {
     await revokeAllPermissions();
   } catch (error) {
@@ -69,6 +112,11 @@ export const revokeHealthConnectPermissions = async (): Promise<void> => {
 
 // Open Health Connect settings
 export const openHealthConnectSettingsPage = async (): Promise<void> => {
+  // Check if Health Connect is available
+  if (!isHealthConnectAvailable()) {
+    throw new Error('Health Connect is not available (likely running in Expo Go)');
+  }
+  
   try {
     await openHealthConnectSettings();
   } catch (error) {

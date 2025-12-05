@@ -37,8 +37,8 @@ const MedicalRecordsScreen = () => {
     const { data, error } = await reportAPI.getReports();
     setLoading(false);
     
-    if (data) {
-      setReports(data);
+    if (data && data.reports) {
+      setReports(data.reports);
     } else {
       Alert.alert('Error', `Error fetching reports: ${error}`);
     }
@@ -48,8 +48,8 @@ const MedicalRecordsScreen = () => {
   const fetchStats = async () => {
     const { data, error } = await reportAPI.getReportStats();
     
-    if (data) {
-      setStats(data);
+    if (data && data.stats) {
+      setStats(data.stats);
     } else {
       Alert.alert('Error', `Error fetching stats: ${error}`);
     }

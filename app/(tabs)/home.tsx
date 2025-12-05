@@ -43,8 +43,8 @@ export default function Home() {
     const { data, error } = await reportAPI.getReports();
     setLoading(false);
     
-    if (data) {
-      setReports(data.slice(0, 3)); // Show only the 3 most recent reports
+    if (data && data.reports) {
+      setReports(data.reports.slice(0, 3)); // Show only the 3 most recent reports
     }
   };
 

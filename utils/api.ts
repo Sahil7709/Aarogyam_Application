@@ -6,7 +6,9 @@ const getBaseUrl = () => {
   const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
   if (fromEnv && fromEnv.length) return fromEnv;
   // dev fallback for emulator (but prefer explicit EXPO_PUBLIC_API_BASE_URL)
-  return 'http://10.0.2.2:5000';
+  // return 'http://10.0.2.2:5000';
+  return 'https://aarogyam-backend-l9yg.onrender.com';
+
 };
 
 export const API_BASE_URL = getBaseUrl();

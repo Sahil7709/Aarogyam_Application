@@ -8,6 +8,7 @@ import {
   openHealthConnectSettingsPage,
 } from '../../utils/healthConnect';
 import type { Permission } from 'react-native-health-connect';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Activity() {
   const [isInitialized, setIsInitialized] = useState(false);
@@ -83,7 +84,11 @@ export default function Activity() {
       Alert.alert('Success', `Loaded ${result.records.length} steps records`);
     } catch (error) {
       console.error('Error reading steps:', error);
-      Alert.alert('Error', 'Failed to read steps data');
+      if (error instanceof Error && error.message.includes('not available')) {
+        Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      } else {
+        Alert.alert('Error', 'Failed to read steps data');
+      }
     }
   };
 
@@ -107,7 +112,11 @@ export default function Activity() {
       Alert.alert('Success', `Loaded ${result.records.length} heart rate records`);
     } catch (error) {
       console.error('Error reading heart rate:', error);
-      Alert.alert('Error', 'Failed to read heart rate data');
+      if (error instanceof Error && error.message.includes('not available')) {
+        Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      } else {
+        Alert.alert('Error', 'Failed to read heart rate data');
+      }
     }
   };
 
@@ -121,18 +130,32 @@ export default function Activity() {
       await openHealthConnectSettingsPage();
     } catch (error) {
       console.error('Error opening settings:', error);
-      Alert.alert('Error', 'Failed to open Health Connect settings');
+      if (error instanceof Error && error.message.includes('not available')) {
+        Alert.alert('Not Available', 'Health Connect is not available on this device or in Expo Go.');
+      } else {
+        Alert.alert('Error', 'Failed to open Health Connect settings');
+      }
     }
   };
 
   return (
     <ScrollView className="flex-1 bg-white p-4">
+      <SafeAreaView />
       <Text className="text-2xl font-bold text-center mb-6 text-blue-600">Health Connect</Text>
       
       {initializationError ? (
         <View className="mb-6 p-4 bg-red-50 rounded-lg">
           <Text className="text-lg font-semibold mb-2 text-red-700">Health Connect Unavailable</Text>
           <Text className="text-red-600">
+            {initializationError.includes("doesn't seem to be linked") 
+              ? "Health Connect is not available in Expo Go. Please use a development build or physical device with Health Connect installed."
+              : initializationError}
+          </Text>
+        </View>
+      ) : !isInitialized ? (
+        <View className="mb-6 p-4 bg-yellow-50 rounded-lg">
+          <Text className="text-lg font-semibold mb-2 text-yellow-700">Health Connect Not Available</Text>
+          <Text className="text-yellow-600">
             Health Connect is not available in Expo Go. Please use a development build or physical device with Health Connect installed.
           </Text>
         </View>
@@ -148,6 +171,7 @@ export default function Activity() {
         <TouchableOpacity 
           className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-blue-500' : 'bg-gray-400'}`}
           onPress={requestPermissions}
+          disabled={!isInitialized}
         >
           <Text className="text-white text-center font-semibold">Request Permissions</Text>
         </TouchableOpacity>
@@ -155,6 +179,7 @@ export default function Activity() {
         <TouchableOpacity 
           className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-green-500' : 'bg-gray-400'}`}
           onPress={readSteps}
+          disabled={!isInitialized}
         >
           <Text className="text-white text-center font-semibold">Read Steps Data</Text>
         </TouchableOpacity>
@@ -162,6 +187,7 @@ export default function Activity() {
         <TouchableOpacity 
           className={`py-3 px-4 rounded-lg mb-3 ${isInitialized ? 'bg-purple-500' : 'bg-gray-400'}`}
           onPress={readHeartRate}
+          disabled={!isInitialized}
         >
           <Text className="text-white text-center font-semibold">Read Heart Rate Data</Text>
         </TouchableOpacity>
@@ -169,6 +195,7 @@ export default function Activity() {
         <TouchableOpacity 
           className={`py-3 px-4 rounded-lg ${isInitialized ? 'bg-gray-500' : 'bg-gray-400'}`}
           onPress={openSettings}
+          disabled={!isInitialized}
         >
           <Text className="text-white text-center font-semibold">Open Health Connect Settings</Text>
         </TouchableOpacity>

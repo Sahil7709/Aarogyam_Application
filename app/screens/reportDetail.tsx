@@ -30,8 +30,8 @@ export default function ReportDetailScreen() {
       setLoading(true);
       const { data, error } = await reportAPI.getReportById(reportId as string);
       
-      if (data) {
-        setReport(data);
+      if (data && data.report) {
+        setReport(data.report);
       } else {
         Alert.alert("Error", error || "Failed to fetch report details");
         router.back();
