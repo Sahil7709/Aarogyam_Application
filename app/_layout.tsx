@@ -47,6 +47,8 @@ export default function RootLayout() {
         <Stack.Screen name="screens/signin" />
         <Stack.Screen name="screens/signup" />
         <Stack.Screen name="screens/reportDetail" />
+        <Stack.Screen name="screens/appointment" />
+        <Stack.Screen name="screens/appointmentDetail" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </>

@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIcon,
   Apple,
@@ -11,12 +11,13 @@ import {
   Pill,
   Shield,
   TrendingUp,
-  Users
+  Users,
 } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { reportAPI } from "../../utils/api";
+import { getUserProfile } from "../../utils/twilioAuth";
 
 // Define the MedicalReport type
 interface MedicalReport {
@@ -31,18 +32,35 @@ export default function Home() {
   const router = useRouter();
   const [reports, setReports] = useState<MedicalReport[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(null);
+  const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(
+    null
+  );
   const [showReportModal, setShowReportModal] = useState(false);
+  const [user, setUser] = useState<any>(null);
 
-  useEffect(() => {
-    fetchReports();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const fetchUser = async () => {
+        const result = await getUserProfile();
 
+        if (result.success && result.user) {
+          setUser(result.user);
+        }
+      };
+
+      fetchUser();
+    }, [])
+  );
+  useFocusEffect(
+    useCallback(() => {
+      fetchReports();
+    }, [])
+  );
   const fetchReports = async () => {
     setLoading(true);
     const { data, error } = await reportAPI.getReports();
     setLoading(false);
-    
+
     if (data && data.reports) {
       setReports(data.reports.slice(0, 3)); // Show only the 3 most recent reports
     }
@@ -60,9 +78,9 @@ export default function Home() {
 
   const renderReportResults = (report: MedicalReport) => {
     if (!report.results) return null;
-    
+
     // For blood test results, show key values
-    if (report.category === 'blood-test') {
+    if (report.category === "blood-test") {
       const keys = Object.keys(report.results);
       if (keys.length > 0) {
         return (
@@ -70,7 +88,10 @@ export default function Home() {
             <Text className="text-xs text-gray-500">Key Results:</Text>
             <View className="flex-row flex-wrap mt-2">
               {keys.slice(0, 3).map((key) => (
-                <Text key={key} className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                <Text
+                  key={key}
+                  className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5"
+                >
                   {key}: {report.results[key] as string}
                 </Text>
               ))}
@@ -84,9 +105,9 @@ export default function Home() {
         );
       }
     }
-    
+
     // For urine test results, show key values
-    if (report.category === 'urine-test') {
+    if (report.category === "urine-test") {
       const keys = Object.keys(report.results);
       if (keys.length > 0) {
         return (
@@ -94,7 +115,10 @@ export default function Home() {
             <Text className="text-xs text-gray-500">Key Results:</Text>
             <View className="flex-row flex-wrap mt-2">
               {keys.slice(0, 3).map((key) => (
-                <Text key={key} className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5">
+                <Text
+                  key={key}
+                  className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded mr-1.5 mb-1.5"
+                >
                   {key}: {report.results[key] as string}
                 </Text>
               ))}
@@ -108,7 +132,7 @@ export default function Home() {
         );
       }
     }
-    
+
     return null;
   };
 
@@ -120,7 +144,7 @@ export default function Home() {
           <View className="flex-row justify-between items-center">
             <View>
               <Text className="text-white text-xl font-semibold">
-                Welcome Back!
+                Welcome Back {user?.name || "User"}
               </Text>
               <Text className="text-white/80 text-sm mt-1">
                 How are you feeling today?
@@ -135,13 +159,16 @@ export default function Home() {
             </Text>
 
             <Text className="text-white/90 mt-2 text-sm leading-5">
-              Drink at least 8 glasses of water daily to stay hydrated and maintain optimal health.
+              Drink at least 8 glasses of water daily to stay hydrated and
+              maintain optimal health.
             </Text>
           </View>
         </View>
 
         {/* ---------------------- QUICK ACTIONS ------------------------- */}
-        <Text className="text-lg font-semibold mt-6 mb-3 px-4">Quick Actions</Text>
+        <Text className="text-lg font-semibold mt-6 mb-3 px-4">
+          Quick Actions
+        </Text>
 
         <View className="flex-row justify-between px-4 flex-wrap gap-y-4">
           <QuickButton
@@ -176,26 +203,34 @@ export default function Home() {
         {/* ---------------------- MEDICAL REPORTS ------------------------- */}
         <View className="mt-12 px-4">
           <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-lg font-semibold text-gray-900">Your Medical Reports</Text>
-            <TouchableOpacity onPress={() => router.push("/screens/records" as any)}>
+            <Text className="text-lg font-semibold text-gray-900">
+              Your Medical Reports
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push("/screens/records" as any)}
+            >
               <Text className="text-teal-600 font-medium">View all</Text>
             </TouchableOpacity>
           </View>
           {loading ? (
             <View className="bg-white rounded-2xl p-4 shadow-sm">
-              <Text className="text-gray-500 text-center py-4">Loading reports...</Text>
+              <Text className="text-gray-500 text-center py-4">
+                Loading reports...
+              </Text>
             </View>
           ) : reports.length > 0 ? (
             <View className="space-y-3">
               {reports.map((report: MedicalReport) => (
-                <TouchableOpacity 
-                  key={report._id} 
+                <TouchableOpacity
+                  key={report._id}
                   className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"
                   onPress={() => openReportModal(report)}
                 >
                   <View className="flex-row justify-between items-start">
                     <View className="flex-1">
-                      <Text className="font-semibold text-gray-900 capitalize text-lg">{report.category}</Text>
+                      <Text className="font-semibold text-gray-900 capitalize text-lg">
+                        {report.category}
+                      </Text>
                       <Text className="text-gray-500 text-sm mt-1">
                         {new Date(report.date).toLocaleDateString()}
                       </Text>
@@ -212,7 +247,9 @@ export default function Home() {
             </View>
           ) : (
             <View className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-              <Text className="text-gray-500 text-center py-4">No medical reports available yet.</Text>
+              <Text className="text-gray-500 text-center py-4">
+                No medical reports available yet.
+              </Text>
             </View>
           )}
         </View>
@@ -222,51 +259,68 @@ export default function Home() {
           <View className="absolute inset-0 bg-black/50 z-50 justify-center items-center p-4">
             <View className="bg-white rounded-3xl p-6 w-full max-w-md max-h-[80%]">
               <View className="flex-row justify-between items-center mb-4">
-                <Text className="text-xl font-bold text-gray-900 capitalize">{selectedReport.category}</Text>
+                <Text className="text-xl font-bold text-gray-900 capitalize">
+                  {selectedReport.category}
+                </Text>
                 <TouchableOpacity onPress={closeReportModal}>
                   <Text className="text-teal-600 font-bold">Close</Text>
                 </TouchableOpacity>
               </View>
-              
+
               <ScrollView className="max-h-[60vh]">
                 <View className="mb-4">
                   <Text className="text-gray-500 text-sm">Category</Text>
-                  <Text className="text-gray-900 capitalize">{selectedReport.category}</Text>
+                  <Text className="text-gray-900 capitalize">
+                    {selectedReport.category}
+                  </Text>
                 </View>
-                
+
                 <View className="mb-4">
                   <Text className="text-gray-500 text-sm">Date</Text>
-                  <Text className="text-gray-900">{new Date(selectedReport.date).toLocaleDateString()}</Text>
+                  <Text className="text-gray-900">
+                    {new Date(selectedReport.date).toLocaleDateString()}
+                  </Text>
                 </View>
-                
+
                 {selectedReport.results && (
                   <View className="mb-4">
                     <Text className="text-gray-500 text-sm">Results</Text>
                     <View className="bg-gray-50 rounded-xl p-3 mt-1">
-                      {Object.entries(selectedReport.results).map(([key, value]) => (
-                        <View key={key} className="flex-row justify-between py-1">
-                          <Text className="text-gray-700 capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}</Text>
-                          <Text className="text-gray-900 font-medium">{String(value)}</Text>
-                        </View>
-                      ))}
+                      {Object.entries(selectedReport.results).map(
+                        ([key, value]) => (
+                          <View
+                            key={key}
+                            className="flex-row justify-between py-1"
+                          >
+                            <Text className="text-gray-700 capitalize">
+                              {key.replace(/([A-Z])/g, " $1").trim()}
+                            </Text>
+                            <Text className="text-gray-900 font-medium">
+                              {String(value)}
+                            </Text>
+                          </View>
+                        )
+                      )}
                     </View>
                   </View>
                 )}
-                
+
                 {selectedReport.notes && (
                   <View className="mb-4">
                     <Text className="text-gray-500 text-sm">Notes</Text>
-                    <Text className="text-gray-900">{selectedReport.notes}</Text>
+                    <Text className="text-gray-900">
+                      {selectedReport.notes}
+                    </Text>
                   </View>
                 )}
-                
-                <TouchableOpacity 
+
+                <TouchableOpacity
                   className="bg-teal-600 py-3 rounded-2xl items-center mt-4"
                   onPress={() => {
                     closeReportModal();
                     router.push({
                       pathname: "/screens/reportDetail",
-                      params: { reportId: selectedReport._id }
+                      params: { reportId: selectedReport._id },
                     } as any);
                   }}
                 >
@@ -321,8 +375,12 @@ export default function Home() {
         {/* ---------------------- SERVICES ------------------------- */}
         <View className="mt-12 px-4">
           <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-lg font-semibold text-gray-900">Our Services</Text>
-            <TouchableOpacity onPress={() => router.push("/screens/detailed" as any)}>
+            <Text className="text-lg font-semibold text-gray-900">
+              Our Services
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push("/screens/detailed" as any)}
+            >
               <Text className="text-teal-600 font-medium">View more</Text>
             </TouchableOpacity>
           </View>
@@ -423,8 +481,22 @@ export default function Home() {
         REUSABLE COMPONENTS
 ------------------------------------------- */
 
-const QuickButton = ({ icon, title, bg, onPress }: { icon: React.ReactNode; title: string; bg: string; onPress: () => void }) => (
-  <TouchableOpacity onPress={onPress} activeOpacity={0.7} className="items-center">
+const QuickButton = ({
+  icon,
+  title,
+  bg,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  bg: string;
+  onPress: () => void;
+}) => (
+  <TouchableOpacity
+    onPress={onPress}
+    activeOpacity={0.7}
+    className="items-center"
+  >
     <View className={`w-14 h-14 rounded-2xl ${bg} justify-center items-center`}>
       {icon}
     </View>
@@ -432,17 +504,41 @@ const QuickButton = ({ icon, title, bg, onPress }: { icon: React.ReactNode; titl
   </TouchableOpacity>
 );
 
-const InfoCard = ({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) => (
+const InfoCard = ({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) => (
   <View className="bg-white rounded-2xl p-5 shadow-sm w-[32%] items-center border border-gray-100">
     <View className="w-12 h-12 rounded-full bg-teal-50 items-center justify-center mb-3">
       {icon}
     </View>
-    <Text className="text-base font-semibold text-gray-900 text-center">{title}</Text>
-    <Text className="text-xs text-gray-500 text-center mt-1">{description}</Text>
+    <Text className="text-base font-semibold text-gray-900 text-center">
+      {title}
+    </Text>
+    <Text className="text-xs text-gray-500 text-center mt-1">
+      {description}
+    </Text>
   </View>
 );
 
-const ServiceCard = ({ icon, title, subtitle, color, onPress }: { icon: React.ReactNode; title: string; subtitle: string; color: string; onPress: () => void }) => (
+const ServiceCard = ({
+  icon,
+  title,
+  subtitle,
+  color,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  color: string;
+  onPress: () => void;
+}) => (
   <TouchableOpacity
     className={`${color} rounded-2xl p-5 flex-row items-center shadow-sm border border-gray-100`}
     activeOpacity={0.9}

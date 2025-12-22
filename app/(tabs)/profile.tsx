@@ -26,6 +26,7 @@ export default function Profile() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [viewAllModalVisible, setViewAllModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
     name: "",
     email: "",
@@ -241,14 +242,14 @@ export default function Profile() {
         <View className="px-5 mt-6">
           <View className="flex-row justify-between items-center mb-4">
             <Text className="text-lg font-bold text-gray-900">Health Overview</Text>
-            <TouchableOpacity onPress={openEditModal}>
+            <TouchableOpacity onPress={() => setViewAllModalVisible(true)}>
               <Text className="text-teal-600 font-medium">View All</Text>
             </TouchableOpacity>
           </View>
 
           <View className="bg-white rounded-2xl p-4 shadow-sm">
             <View className="flex-row flex-wrap justify-between">
-              {healthMetrics.map((metric, index) => {
+              {healthMetrics.slice(0, 4).map((metric, index) => {
                 const Icon = metric.icon;
                 return (
                   <View key={index} className="w-[48%] mb-6">
@@ -266,18 +267,21 @@ export default function Profile() {
               })}
             </View>
             
-            {/* Additional Health Information */}
-            {user?.additionalHealthInfo && user.additionalHealthInfo.length > 0 && (
+            {/* Additional Health Information Preview - Removed as per requirement */}
+            {/* {user?.additionalHealthInfo && user.additionalHealthInfo.length > 0 && (
               <View className="mt-4 pt-4 border-t border-gray-200">
                 <Text className="text-gray-700 font-medium mb-3">Additional Health Information</Text>
-                {user.additionalHealthInfo.map((info: any, index: number) => (
+                {user.additionalHealthInfo.slice(0, 2).map((info: any, index: number) => (
                   <View key={index} className="mb-3">
                     <Text className="text-gray-500 text-sm">{info.title}</Text>
                     <Text className="text-gray-900 font-medium">{info.value}</Text>
                   </View>
                 ))}
+                {user.additionalHealthInfo.length > 2 && (
+                  <Text className="text-teal-600 text-sm mt-2">+{user.additionalHealthInfo.length - 2} more items</Text>
+                )}
               </View>
-            )}
+            )} */}
           </View>
         </View>
 
@@ -370,6 +374,74 @@ export default function Profile() {
 
         </View>
       </ScrollView>
+
+      {/* View All Health Information Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={viewAllModalVisible}
+        onRequestClose={() => setViewAllModalVisible(false)}
+      >
+        <View className="flex-1 justify-center items-center bg-black/50">
+          <View className="bg-white rounded-2xl p-6 w-11/12 max-w-md max-h-[80%]">
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View className="flex-row justify-between items-center mb-4">
+                <Text className="text-xl font-bold text-gray-900">Health Overview</Text>
+                <TouchableOpacity 
+                  className="bg-gray-200 w-8 h-8 rounded-full items-center justify-center"
+                  onPress={() => setViewAllModalVisible(false)}
+                >
+                  <Text className="text-gray-700 font-bold">✕</Text>
+                </TouchableOpacity>
+              </View>
+              
+              <View className="mb-6">
+                <Text className="text-lg font-bold text-gray-900 mb-4">Basic Health Metrics</Text>
+                <View className="flex-row flex-wrap justify-between">
+                  {healthMetrics.map((metric, index) => {
+                    const Icon = metric.icon;
+                    return (
+                      <View key={index} className="w-[48%] mb-6">
+                        <View className="flex-row items-center mb-2">
+                          <View
+                            className={`${metric.color} w-8 h-8 rounded-full items-center justify-center mr-2`}
+                          >
+                            <Icon size={16} color={metric.iconColor} />
+                          </View>
+                          <Text className="text-gray-500 text-sm">{metric.title}</Text>
+                        </View>
+                        <Text className="text-lg font-bold text-gray-900">{metric.value}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+              
+              {/* Additional Health Information */}
+              {user?.additionalHealthInfo && user.additionalHealthInfo.length > 0 && (
+                <View className="mt-4 pt-4 border-t border-gray-200">
+                  <Text className="text-lg font-bold text-gray-900 mb-3">Additional Health Information</Text>
+                  {user.additionalHealthInfo.map((info: any, index: number) => (
+                    <View key={index} className="mb-4 border-b border-gray-100 pb-4">
+                      <Text className="text-gray-700 font-medium text-base mb-1">{info.title}</Text>
+                      <Text className="text-gray-900">{info.value}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              
+              <View className="mt-6">
+                <TouchableOpacity
+                  className="bg-teal-600 py-3 rounded-lg"
+                  onPress={() => setViewAllModalVisible(false)}
+                >
+                  <Text className="text-center text-white font-semibold">Close</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Edit Profile Modal */}
       <Modal

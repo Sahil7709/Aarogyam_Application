@@ -248,7 +248,12 @@ export async function signOut() {
 export async function isAuthenticated() {
   try {
     const token = await AsyncStorage.getItem('userToken');
-    return !!token;
+    // Also check if token is still valid by trying to set it
+    if (token) {
+      setAuthToken(token);
+      return true;
+    }
+    return false;
   } catch (error) {
     console.log("Error checking authentication:", error);
     return false;
@@ -262,10 +267,10 @@ export async function initAuthToken() {
     if (token) {
       setAuthToken(token);
     }
-    return token;
+    return !!token;
   } catch (error) {
     console.log("Error initializing auth token:", error);
-    return null;
+    return false;
   }
 }
 

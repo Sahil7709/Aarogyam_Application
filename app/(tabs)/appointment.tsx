@@ -1,5 +1,5 @@
-// app/(tabs)/Appointments.tsx
-import { useRouter } from "expo-router";
+// app/(tabs)/Appointment.tsx
+import { router } from "expo-router";
 import {
   Calendar,
   Clock,
@@ -8,69 +8,152 @@ import {
   RefreshCw,
 } from "lucide-react-native";
 import React, { useState, useEffect } from "react";
-import { ScrollView, Text, TouchableOpacity, View, Alert, RefreshControl } from "react-native";
+import {
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+  Alert,
+  RefreshControl,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { appointmentAPI } from "../../utils/api";
-import { isAuthenticated, initAuthToken, getAuthToken } from "../../utils/twilioAuth";
+import {
+  isAuthenticated,
+  initAuthToken,
+  getAuthToken,
+} from "../../utils/twilioAuth";
 
 // Helper function to parse date and time correctly (handling timezone properly)
 const parseAppointmentDateTime = (dateStr: string | Date, timeStr: string) => {
   console.log("Parsing date and time - Date:", dateStr, "Time:", timeStr);
-  
+
   // Handle Date object (from backend)
   if (dateStr instanceof Date) {
     const year = dateStr.getFullYear();
     const month = dateStr.getMonth();
     const day = dateStr.getDate();
-    const [hours, minutes] = timeStr.split(':').map(Number);
+    // FIXED: Added defensive check for undefined timeStr
+    const timeParts = (timeStr || "00:00").split(":").map(Number);
+    const hours = timeParts[0] || 0;
+    const minutes = timeParts[1] || 0;
     const parsedDate = new Date(year, month, day, hours, minutes);
-    console.log("Parsed from Date object - Year:", year, "Month:", month, "Day:", day, "Hours:", hours, "Minutes:", minutes, "Result:", parsedDate);
+    console.log(
+      "Parsed from Date object - Year:",
+      year,
+      "Month:",
+      month,
+      "Day:",
+      day,
+      "Hours:",
+      hours,
+      "Minutes:",
+      minutes,
+      "Result:",
+      parsedDate
+    );
     return parsedDate;
   }
-  
+
   // Handle ISO date format (from database) - FIXED: Properly handle timezone
-  if (typeof dateStr === 'string' && dateStr.includes('T')) {
+  if (typeof dateStr === "string" && dateStr.includes("T")) {
     // Extract date part from ISO string (before the T)
-    const datePart = dateStr.split('T')[0];
+    const datePart = dateStr.split("T")[0];
     // Create date in local timezone to avoid UTC conversion issues
-    const [year, month, day] = datePart.split('-').map(Number);
-    const [hours, minutes] = timeStr.split(':').map(Number);
+    const [year, month, day] = datePart.split("-").map(Number);
+    // FIXED: Added defensive check for undefined timeStr
+    const timeParts = (timeStr || "00:00").split(":").map(Number);
+    const hours = timeParts[0] || 0;
+    const minutes = timeParts[1] || 0;
     const parsedDate = new Date(year, month - 1, day, hours, minutes);
-    console.log("Parsed from ISO - Year:", year, "Month:", month, "Day:", day, "Hours:", hours, "Minutes:", minutes, "Result:", parsedDate);
+    console.log(
+      "Parsed from ISO - Year:",
+      year,
+      "Month:",
+      month,
+      "Day:",
+      day,
+      "Hours:",
+      hours,
+      "Minutes:",
+      minutes,
+      "Result:",
+      parsedDate
+    );
     return parsedDate;
   }
-  
+
   // Handle YYYY-MM-DD format - FIXED: Properly handle timezone
-  if (typeof dateStr === 'string' && dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-    const [year, month, day] = dateStr.split('-').map(Number);
-    const [hours, minutes] = timeStr.split(':').map(Number);
+  if (typeof dateStr === "string" && dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    // FIXED: Added defensive check for undefined timeStr
+    const timeParts = (timeStr || "00:00").split(":").map(Number);
+    const hours = timeParts[0] || 0;
+    const minutes = timeParts[1] || 0;
     const parsedDate = new Date(year, month - 1, day, hours, minutes);
-    console.log("Parsed from YYYY-MM-DD - Year:", year, "Month:", month, "Day:", day, "Hours:", hours, "Minutes:", minutes, "Result:", parsedDate);
+    console.log(
+      "Parsed from YYYY-MM-DD - Year:",
+      year,
+      "Month:",
+      month,
+      "Day:",
+      day,
+      "Hours:",
+      hours,
+      "Minutes:",
+      minutes,
+      "Result:",
+      parsedDate
+    );
     return parsedDate;
   }
-  
+
   // Fallback - FIXED: Better error handling
-  console.warn("Failed to parse date/time properly. Date:", dateStr, "Time:", timeStr);
+  console.warn(
+    "Failed to parse date/time properly. Date:",
+    dateStr,
+    "Time:",
+    timeStr
+  );
   // Create a date object from the string representation
-  if (typeof dateStr === 'string') {
+  if (typeof dateStr === "string") {
     // Try to parse as date string
     const date = new Date(dateStr);
     if (!isNaN(date.getTime())) {
-      const [hours, minutes] = timeStr.split(':').map(Number);
-      const parsedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes);
+      // FIXED: Added defensive check for undefined timeStr
+      const timeParts = (timeStr || "00:00").split(":").map(Number);
+      const hours = timeParts[0] || 0;
+      const minutes = timeParts[1] || 0;
+      const parsedDate = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        hours,
+        minutes
+      );
       return parsedDate;
     }
   }
-  
+
   // Final fallback
   const now = new Date();
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
+  // FIXED: Added defensive check for undefined timeStr
+  const timeParts = (timeStr || "00:00").split(":").map(Number);
+  const hours = timeParts[0] || 0;
+  const minutes = timeParts[1] || 0;
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    hours,
+    minutes
+  );
 };
 
 export default function Appointment() {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past" | "cancelled">("upcoming");
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past" | "cancelled">(
+    "upcoming"
+  );
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,34 +166,51 @@ export default function Appointment() {
   const fetchAppointments = async () => {
     try {
       setLoading(true);
-      
+
       // Ensure auth token is properly initialized
       await initAuthToken();
-      
+
       // Get the current auth token for debugging
       const token = await getAuthToken();
       console.log("Current auth token:", token ? "Present" : "Missing");
-      
+
       const authStatus = await isAuthenticated();
       console.log("User authenticated:", authStatus);
-      
+
       if (!authStatus) {
         router.replace("/screens/signin");
         return;
       }
-      
+
       const { data, error } = await appointmentAPI.getAppointments();
       console.log("API response - Data:", data, "Error:", error);
-      
+
       if (data) {
-        console.log("Appointments fetched:", data.length);
-        setAppointments(data);
+        // Extract appointments array from the response object
+        const appointmentsData = data.appointments || data;
+
+        // Defensive check to ensure data is an array
+        if (Array.isArray(appointmentsData)) {
+          console.log("Appointments fetched:", appointmentsData.length);
+          setAppointments(appointmentsData);
+        } else {
+          console.warn(
+            "Appointments data is not an array:",
+            typeof appointmentsData,
+            appointmentsData
+          );
+          setAppointments([]);
+          Alert.alert("Warning", "Received unexpected data format from server");
+        }
       } else {
         Alert.alert("Error", "Failed to fetch appointments: " + error);
       }
     } catch (err) {
       console.error("Error fetching appointments:", err);
-      Alert.alert("Error", "An unexpected error occurred while fetching appointments");
+      Alert.alert(
+        "Error",
+        "An unexpected error occurred while fetching appointments"
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -122,119 +222,202 @@ export default function Appointment() {
     await fetchAppointments();
   };
 
-  // Filter appointments based on active tab - FIXED: Improved filtering logic
+  // Filter appointments based on active tab - FIXED: Improved filtering logic with defensive checks
   const filterAppointments = () => {
+    // Defensive check to ensure appointments is an array
+    if (!Array.isArray(appointments)) {
+      console.warn(
+        "Appointments is not an array:",
+        typeof appointments,
+        appointments
+      );
+      return [];
+    }
+
     const now = new Date();
-    console.log("Filtering appointments. Total appointments:", appointments.length, "Current time:", now);
-    
+    console.log(
+      "Filtering appointments. Total appointments:",
+      appointments.length,
+      "Current time:",
+      now
+    );
+
     switch (activeTab) {
       case "upcoming":
-        const upcoming = appointments.filter(appt => {
-          // Parse the date properly
-          const apptDate = parseAppointmentDateTime(appt.date, appt.time);
-          
-          const result = (appt.status === "pending" || appt.status === "confirmed") && apptDate >= now;
-          console.log("Upcoming filter - Appointment:", appt._id, "Date:", appt.date, "Time:", appt.time, "Parsed Date:", apptDate, "Status:", appt.status, "Result:", result);
+        const upcoming = appointments.filter((appt) => {
+          // Defensive check for appointment object
+          if (!appt || typeof appt !== "object") {
+            console.warn("Invalid appointment object:", appt);
+            return false;
+          }
+
+          // Parse the date properly - FIXED: Added defensive check for undefined time
+          const apptDate = parseAppointmentDateTime(appt.date, appt.time || "00:00");
+
+          const result =
+            (appt.status === "pending" || appt.status === "confirmed") &&
+            apptDate >= now;
+          console.log(
+            "Upcoming filter - Appointment:",
+            appt._id,
+            "Date:",
+            appt.date,
+            "Time:",
+            appt.time,
+            "Parsed Date:",
+            apptDate,
+            "Status:",
+            appt.status,
+            "Result:",
+            result
+          );
           return result;
         });
         console.log("Upcoming appointments count:", upcoming.length);
         return upcoming;
-        
+
       case "past":
-        const past = appointments.filter(appt => {
-          // Parse the date properly
-          const apptDate = parseAppointmentDateTime(appt.date, appt.time);
-          
+        const past = appointments.filter((appt) => {
+          // Parse the date properly - FIXED: Added defensive check for undefined time
+          const apptDate = parseAppointmentDateTime(appt.date, appt.time || "00:00");
+
           // Show completed appointments or appointments with dates in the past
           const isCompleted = appt.status === "completed";
-          const isPastDate = apptDate < now && appt.status !== "cancelled" && appt.status !== "completed";
+          const isPastDate =
+            apptDate < now &&
+            appt.status !== "cancelled" &&
+            appt.status !== "completed";
           const result = isCompleted || isPastDate;
-          
-          console.log("Past filter - Appointment:", appt._id, "Date:", appt.date, "Time:", appt.time, "Parsed Date:", apptDate, "Status:", appt.status, "Is Completed:", isCompleted, "Is Past Date:", isPastDate, "Result:", result);
+
+          console.log(
+            "Past filter - Appointment:",
+            appt._id,
+            "Date:",
+            appt.date,
+            "Time:",
+            appt.time,
+            "Parsed Date:",
+            apptDate,
+            "Status:",
+            appt.status,
+            "Is Completed:",
+            isCompleted,
+            "Is Past Date:",
+            isPastDate,
+            "Result:",
+            result
+          );
           return result;
         });
         console.log("Past appointments count:", past.length);
         return past;
-        
+
       case "cancelled":
-        const cancelled = appointments.filter(appt => {
+        const cancelled = appointments.filter((appt) => {
           const result = appt.status === "cancelled";
-          console.log("Cancelled filter - Appointment:", appt._id, "Status:", appt.status, "Result:", result);
+          console.log(
+            "Cancelled filter - Appointment:",
+            appt._id,
+            "Status:",
+            appt.status,
+            "Result:",
+            result
+          );
           return result;
         });
         console.log("Cancelled appointments count:", cancelled.length);
         return cancelled;
-        
       default:
         return appointments;
     }
   };
 
   const currentAppointments = filterAppointments();
-  console.log("Current appointments for tab", activeTab, ":", currentAppointments.length);
+  console.log(
+    "Current appointments for tab",
+    activeTab,
+    ":",
+    Array.isArray(currentAppointments)
+      ? currentAppointments.length
+      : "Not an array"
+  );
 
   const handleAppointmentPress = (id: string) => {
-    router.push(`/screens/appointmentDetail?appointmentId=${id}`);
+    try {
+      router.push(`/screens/appointmentDetail?appointmentId=${id}`);
+    } catch (error) {
+      console.error("Navigation error:", error);
+      Alert.alert(
+        "Navigation Error",
+        "Unable to navigate to appointment details. Please try again."
+      );
+    }
   };
 
   const formatDate = (dateString: string | Date) => {
     // Handle Date object
     if (dateString instanceof Date) {
-      return dateString.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
+      return dateString.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
       });
     }
-    
+
     // Handle ISO date format - FIXED: Better handling
-    if (typeof dateString === 'string' && dateString.includes('T')) {
-      const datePart = dateString.split('T')[0];
-      const [year, month, day] = datePart.split('-').map(Number);
+    if (typeof dateString === "string" && dateString.includes("T")) {
+      const datePart = dateString.split("T")[0];
+      const [year, month, day] = datePart.split("-").map(Number);
       const date = new Date(year, month - 1, day);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
+      return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
       });
     }
-    
+
     // Handle YYYY-MM-DD format - FIXED: Better handling
-    if (typeof dateString === 'string' && dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const [year, month, day] = dateString.split('-').map(Number);
+    if (
+      typeof dateString === "string" &&
+      dateString.match(/^\d{4}-\d{2}-\d{2}$/)
+    ) {
+      const [year, month, day] = dateString.split("-").map(Number);
       const date = new Date(year, month - 1, day);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
+      return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
       });
     }
-    
+
     // Fallback - FIXED: Better error handling
-    if (typeof dateString === 'string') {
+    if (typeof dateString === "string") {
       const date = new Date(dateString);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric'
+        return date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
         });
       }
     }
-    
+
     // Final fallback
-    return new Date().toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    return new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
   const formatTime = (timeString: string) => {
+    // FIXED: Added defensive check for undefined timeString
+    if (!timeString) return "N/A";
+    
     // Assuming timeString is in HH:MM format
-    const [hours, minutes] = timeString.split(':');
+    const [hours, minutes] = timeString.split(":");
     const hour = parseInt(hours, 10);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const ampm = hour >= 12 ? "PM" : "AM";
     const formattedHour = hour % 12 || 12;
     return `${formattedHour}:${minutes} ${ampm}`;
   };
@@ -270,9 +453,10 @@ export default function Appointment() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
+    <SafeAreaView className="flex-1 bg-gray-50" key={activeTab}>
+      <ScrollView
+        key={activeTab}
+        showsVerticalScrollIndicator={false}
         className="flex-1"
         refreshControl={
           <RefreshControl
@@ -286,8 +470,12 @@ export default function Appointment() {
         {/* Header */}
         <View className="flex-row justify-between items-center px-5 pt-5 pb-4">
           <View>
-            <Text className="text-3xl font-bold text-gray-900">My Appointments</Text>
-            <Text className="text-gray-500 mt-1">Stay on top of your health visits</Text>
+            <Text className="text-3xl font-bold text-gray-900">
+              My Appointments
+            </Text>
+            <Text className="text-gray-500 mt-1">
+              Stay on top of your health visits
+            </Text>
           </View>
           <View className="flex-row">
             <TouchableOpacity
@@ -309,18 +497,34 @@ export default function Appointment() {
         {/* Tabs */}
         <View className="px-5 mb-6">
           <View className="flex-row bg-white rounded-2xl p-1.5 shadow-md">
-            {['upcoming', 'past', 'cancelled'].map((tab) => (
+            {["upcoming", "past", "cancelled"].map((tab) => (
               <TouchableOpacity
                 key={tab}
-                onPress={() => setActiveTab(tab as any)}
-                className={`flex-1 py-3.5 rounded-xl items-center transition-all ${activeTab === tab ? 'bg-teal-600 shadow-lg' : 'bg-transparent'
-                  }`}
+                onPress={() => {
+                  try {
+                    setActiveTab(tab as any);
+                  } catch (error) {
+                    console.error("Tab switching error:", error);
+                    Alert.alert(
+                      "Error",
+                      "Unable to switch tabs. Please try again."
+                    );
+                  }
+                }}
+                className={`flex-1 py-3.5 rounded-xl items-center transition-all ${
+                  activeTab === tab ? "bg-teal-600 shadow-lg" : "bg-transparent"
+                }`}
               >
                 <Text
-                  className={`font-semibold capitalize ${activeTab === tab ? 'text-white' : 'text-gray-600'
-                    }`}
+                  className={`font-semibold capitalize ${
+                    activeTab === tab ? "text-white" : "text-gray-600"
+                  }`}
                 >
-                  {tab === 'upcoming' ? 'Upcoming' : tab === 'past' ? 'Past' : 'Cancelled'}
+                  {tab === "upcoming"
+                    ? "Upcoming"
+                    : tab === "past"
+                      ? "Past"
+                      : "Cancelled"}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -330,7 +534,9 @@ export default function Appointment() {
         {/* Loading indicator */}
         {loading && (
           <View className="px-5">
-            <Text className="text-center text-gray-500">Loading appointments...</Text>
+            <Text className="text-center text-gray-500">
+              Loading appointments...
+            </Text>
           </View>
         )}
 
@@ -349,12 +555,18 @@ export default function Appointment() {
                 </View>
 
                 <View className="flex-1 ml-2">
-                  <Text className="text-lg font-bold text-gray-900">{appt.name}</Text>
+                  <Text className="text-lg font-bold text-gray-900">
+                    {appt.name}
+                  </Text>
                   <View className="flex-row items-center mt-2">
                     <Calendar size={14} color="#94a3b8" />
-                    <Text className="text-gray-500 text-sm ml-1">{formatDate(appt.date)}</Text>
+                    <Text className="text-gray-500 text-sm ml-1">
+                      {formatDate(appt.date)}
+                    </Text>
                     <Clock size={14} color="#94a3b8" className="ml-4" />
-                    <Text className="text-gray-500 text-sm ml-1">{formatTime(appt.time)}</Text>
+                    <Text className="text-gray-500 text-sm ml-1">
+                      {formatTime(appt.time || "00:00")}
+                    </Text>
                   </View>
                 </View>
 
@@ -365,7 +577,8 @@ export default function Appointment() {
                     <Text
                       className={`text-xs font-bold ${getStatusTextColor(appt.status)}`}
                     >
-                      {appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
+                      {appt.status.charAt(0).toUpperCase() +
+                        appt.status.slice(1)}
                     </Text>
                   </View>
                 </View>
@@ -377,7 +590,9 @@ export default function Appointment() {
               <View className="w-20 h-20 bg-gray-100 rounded-full items-center justify-center mb-5">
                 <Calendar size={40} color="#94a3b8" />
               </View>
-              <Text className="text-xl font-bold text-gray-800 mb-2">No {activeTab} appointments</Text>
+              <Text className="text-xl font-bold text-gray-800 mb-2">
+                No {activeTab} appointments
+              </Text>
               <Text className="text-gray-500 text-center px-8">
                 {activeTab === "upcoming"
                   ? "You're all caught up! Book a new appointment when needed."
@@ -390,7 +605,9 @@ export default function Appointment() {
                   onPress={() => router.push("/screens/appointment")}
                   className="mt-6 bg-teal-600 py-4 px-8 rounded-2xl shadow-md"
                 >
-                  <Text className="text-white font-bold">Book New Appointment</Text>
+                  <Text className="text-white font-bold">
+                    Book New Appointment
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>

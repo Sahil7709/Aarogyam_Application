@@ -85,7 +85,17 @@ const AppointmentScreen = () => {
           isAuth
             ? "Appointment booked successfully!"
             : "Appointment request submitted successfully! Our team will contact you shortly.",
-          [{ text: "OK", onPress: () => router.back() }]
+          [{ text: "OK", onPress: () => {
+            try {
+              router.back();
+            } catch (error) {
+              console.error("Navigation error:", error);
+              Alert.alert(
+                "Navigation Error",
+                "Unable to go back. Please try again."
+              );
+            }
+          }}]
         );
       } else {
         Alert.alert("Error", error || "Failed to book appointment");
@@ -135,7 +145,17 @@ const AppointmentScreen = () => {
         {/* Header */}
         <View className="flex-row items-center px-5 pt-5 pb-4">
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => {
+              try {
+                router.back();
+              } catch (error) {
+                console.error("Navigation error:", error);
+                Alert.alert(
+                  "Navigation Error",
+                  "Unable to go back. Please try again."
+                );
+              }
+            }}
             className="bg-white p-3 rounded-2xl shadow-lg mr-3"
           >
             <ChevronLeft size={24} color="#0d493d" />
