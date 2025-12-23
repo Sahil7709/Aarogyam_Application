@@ -1,14 +1,14 @@
 // screens/appointment.tsx
 import { useRouter } from "expo-router";
 import { ChevronLeft, Calendar, Clock } from "lucide-react-native";
-import React, { useState, useCallback, memo } from "react";
+import React, { useState } from "react";
 import { Alert, Text, TextInput, TouchableOpacity, View, ScrollView } from "react-native";
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { appointmentAPI } from "../../utils/api";
 import { isAuthenticated } from "../../utils/twilioAuth";
 
-const AppointmentScreen = () => {
+export default function AppointmentScreen() {
   const router = useRouter();
   const [formData, setFormData] = useState({
     name: "",
@@ -27,20 +27,20 @@ const AppointmentScreen = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  const formatDateForBackend = useCallback((date: Date) => {
+  const formatDateForBackend = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }, []);
+  };
 
-  const formatTimeForBackend = useCallback((time: Date) => {
+  const formatTimeForBackend = (time: Date) => {
     const hours = String(time.getHours()).padStart(2, '0');
     const minutes = String(time.getMinutes()).padStart(2, '0');
     return `${hours}:${minutes}`;
-  }, []);
+  };
 
-  const validateForm = useCallback(() => {
+  const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
     if (!formData.name.trim()) newErrors.name = "Name is required";
@@ -55,9 +55,9 @@ const AppointmentScreen = () => {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [formData]);
+  };
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = async () => {
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -85,17 +85,7 @@ const AppointmentScreen = () => {
           isAuth
             ? "Appointment booked successfully!"
             : "Appointment request submitted successfully! Our team will contact you shortly.",
-          [{ text: "OK", onPress: () => {
-            try {
-              router.back();
-            } catch (error) {
-              console.error("Navigation error:", error);
-              Alert.alert(
-                "Navigation Error",
-                "Unable to go back. Please try again."
-              );
-            }
-          }}]
+          [{ text: "OK", onPress: () => router.back() }]
         );
       } else {
         Alert.alert("Error", error || "Failed to book appointment");
@@ -106,38 +96,38 @@ const AppointmentScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [formData, formatDateForBackend, formatTimeForBackend, router, validateForm]);
+  };
 
-  const onChangeDate = useCallback((event: any, selectedDate?: Date) => {
+  const onChangeDate = (event: any, selectedDate?: Date) => {
     setShowDatePicker(false);
     if (selectedDate) {
       setFormData({ ...formData, date: selectedDate });
     }
-  }, [formData]);
+  };
 
-  const onChangeTime = useCallback((event: any, selectedTime?: Date) => {
+  const onChangeTime = (event: any, selectedTime?: Date) => {
     setShowTimePicker(false);
     if (selectedTime) {
       setFormData({ ...formData, time: selectedTime });
     }
-  }, [formData]);
+  };
 
-  const formatDateDisplay = useCallback((date: Date) => {
+  const formatDateDisplay = (date: Date) => {
     return date.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric'
     });
-  }, []);
+  };
 
-  const formatTimeDisplay = useCallback((time: Date) => {
+  const formatTimeDisplay = (time: Date) => {
     return time.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
     });
-  }, []);
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
@@ -145,17 +135,7 @@ const AppointmentScreen = () => {
         {/* Header */}
         <View className="flex-row items-center px-5 pt-5 pb-4">
           <TouchableOpacity
-            onPress={() => {
-              try {
-                router.back();
-              } catch (error) {
-                console.error("Navigation error:", error);
-                Alert.alert(
-                  "Navigation Error",
-                  "Unable to go back. Please try again."
-                );
-              }
-            }}
+            onPress={() => router.back()}
             className="bg-white p-3 rounded-2xl shadow-lg mr-3"
           >
             <ChevronLeft size={24} color="#0d493d" />
@@ -314,6 +294,4 @@ const AppointmentScreen = () => {
       </ScrollView>
     </SafeAreaView>
   );
-};
-
-export default memo(AppointmentScreen);
+}

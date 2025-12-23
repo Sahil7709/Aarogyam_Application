@@ -16,7 +16,6 @@ export default function AppointmentDetailScreen() {
   const [newTime, setNewTime] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (appointmentId) {
@@ -27,20 +26,6 @@ export default function AppointmentDetailScreen() {
   const fetchAppointment = async () => {
     try {
       setLoading(true);
-      setError(null);
-      
-      if (!appointmentId) {
-        setError("No appointment ID provided");
-        Alert.alert("Error", "No appointment ID provided");
-        try {
-          router.back();
-        } catch (navError) {
-          console.error("Navigation error:", navError);
-          // If navigation fails, we'll just stay on the screen
-        }
-        return;
-      }
-      
       const { data, error } = await appointmentAPI.getAppointmentById(appointmentId as string);
       
       if (data) {
@@ -74,38 +59,17 @@ export default function AppointmentDetailScreen() {
             day = now.getDate();
           }
         }
-        // Handle time - FIXED: Added defensive check for undefined time
-        let hours = 0;
-        let minutes = 0;
-        if (data.time && typeof data.time === 'string') {
-          const timeParts = data.time.split(':').map(Number);
-          hours = timeParts[0] || 0;
-          minutes = timeParts[1] || 0;
-        }
+        const [hours, minutes] = data.time.split(':').map(Number);
         setNewDate(new Date(year, month - 1, day));
         setNewTime(new Date(year, month - 1, day, hours, minutes));
       } else {
-        const errorMessage = error || "Failed to fetch appointment details";
-        setError(errorMessage);
-        Alert.alert("Error", errorMessage);
-        try {
-          router.back();
-        } catch (navError) {
-          console.error("Navigation error:", navError);
-          // If navigation fails, we'll just stay on the screen
-        }
+        Alert.alert("Error", error || "Failed to fetch appointment details");
+        router.back();
       }
     } catch (err) {
       console.error("Error fetching appointment:", err);
-      const errorMessage = "An unexpected error occurred";
-      setError(errorMessage);
-      Alert.alert("Error", errorMessage);
-      try {
-        router.back();
-      } catch (navError) {
-        console.error("Navigation error:", navError);
-        // If navigation fails, we'll just stay on the screen
-      }
+      Alert.alert("Error", "An unexpected error occurred");
+      router.back();
     } finally {
       setLoading(false);
     }
@@ -298,46 +262,12 @@ export default function AppointmentDetailScreen() {
     );
   }
 
-  if (error) {
-    return (
-      <SafeAreaView className="flex-1 bg-gray-50 justify-center items-center">
-        <Text className="text-red-500 mb-4">Error: {error}</Text>
-        <TouchableOpacity
-          onPress={() => {
-            try {
-              router.back();
-            } catch (error) {
-              console.error("Navigation error:", error);
-              Alert.alert(
-                "Navigation Error",
-                "Unable to go back. Please try again."
-              );
-            }
-          }}
-          className="bg-teal-600 py-3 px-6 rounded-2xl"
-        >
-          <Text className="text-white font-bold">Go Back</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
-    );
-  }
-
   if (!appointment) {
     return (
       <SafeAreaView className="flex-1 bg-gray-50 justify-center items-center">
         <Text className="text-gray-500">Appointment not found</Text>
         <TouchableOpacity
-          onPress={() => {
-            try {
-              router.back();
-            } catch (error) {
-              console.error("Navigation error:", error);
-              Alert.alert(
-                "Navigation Error",
-                "Unable to go back. Please try again."
-              );
-            }
-          }}
+          onPress={() => router.back()}
           className="mt-4 bg-teal-600 py-3 px-6 rounded-2xl"
         >
           <Text className="text-white font-bold">Go Back</Text>
@@ -352,17 +282,7 @@ export default function AppointmentDetailScreen() {
         {/* Header */}
         <View className="flex-row items-center px-5 pt-5 pb-4">
           <TouchableOpacity
-            onPress={() => {
-              try {
-                router.back();
-              } catch (error) {
-                console.error("Navigation error:", error);
-                Alert.alert(
-                  "Navigation Error",
-                  "Unable to go back. Please try again."
-                );
-              }
-            }}
+            onPress={() => router.back()}
             className="bg-white p-3 rounded-2xl shadow-lg mr-3"
           >
             <ChevronLeft size={24} color="#0d493d" />
