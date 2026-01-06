@@ -1,6 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Alert, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { reportAPI } from '../../utils/api';
+import { useRouter } from 'expo-router';
+import { TrendingUp, ArrowRight, Plus } from 'lucide-react-native';
+
+const getCategoryDisplayName = (category: string): string => {
+  const categoryMap: { [key: string]: string } = {
+    'blood-test': 'Hematology',
+    'gut-test': 'Gastroenterology',
+    'urine-test': 'Urology',
+    'liver-function': 'Hepatology',
+    'kidney-function': 'Nephrology',
+    'lipid-profile': 'Cardiology',
+    'thyroid-test': 'Endocrinology',
+    'diabetes-panel': 'Diabetes',
+    'cardiac-markers': 'Cardiac',
+    'inflammatory-markers': 'Inflammatory',
+    'vitamin-levels': 'Vitamin',
+    'mineral-levels': 'Mineral',
+    'hormone-test': 'Hormone',
+    'tumor-markers': 'Tumor',
+    'allergy-test': 'Allergy',
+    'immunology-test': 'Immunology',
+    'coagulation-profile': 'Coagulation',
+    'electrolyte-panel': 'Electrolyte',
+  };
+  return categoryMap[category] || category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ');
+};
 
 // Define types
 interface ReportStats {
@@ -19,6 +45,7 @@ interface MedicalReport {
 }
 
 const MedicalRecordsScreen = () => {
+  const router = useRouter();
   const [reports, setReports] = useState<MedicalReport[]>([]);
   const [stats, setStats] = useState<ReportStats | null>(null);
   const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(null);
@@ -122,6 +149,35 @@ const MedicalRecordsScreen = () => {
         <Text style={styles.title}>Medical Records</Text>
       </View>
       
+      {/* Report Analysis Section */}
+      <View style={styles.analysisSection}>
+        <View style={styles.analysisHeader}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TrendingUp size={20} color="#0d9488" />
+            <Text style={styles.analysisTitle}>Health Trend Analysis</Text>
+          </View>
+          <TouchableOpacity onPress={() => router.push('/screens/reportAnalysis' as any)}>
+            <Text style={styles.analysisViewAll}>View all</Text>
+          </TouchableOpacity>
+        </View>
+        
+        <TouchableOpacity 
+          style={styles.analysisCard}
+          onPress={() => router.push('/screens/reportAnalysis' as any)}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={styles.analysisIconContainer}>
+              <TrendingUp size={24} color="#0d9488" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.analysisCardTitle}>Analyze Your Health Trends</Text>
+              <Text style={styles.analysisCardSubtitle}>Compare your last 3 reports to see health trends</Text>
+            </View>
+            <ArrowRight size={20} color="#9ca3af" />
+          </View>
+        </TouchableOpacity>
+      </View>
+      
       {stats && (
         <View style={styles.statsContainer}>
           <Text style={styles.statsTitle}>Report Statistics</Text>
@@ -139,7 +195,7 @@ const MedicalRecordsScreen = () => {
         </View>
       )}
       
-      <View style={styles.section}>
+      {/* <View style={styles.section}>
         <Text style={styles.sectionTitle}>Recent Reports</Text>
         
         {loading ? (
@@ -152,7 +208,7 @@ const MedicalRecordsScreen = () => {
               onPress={() => viewReportDetails(report)}
             >
               <View style={styles.reportHeader}>
-                <Text style={styles.reportTitle} numberOfLines={1}>{report.category}</Text>
+                <Text style={styles.reportTitle} numberOfLines={1}>{getCategoryDisplayName(report.category)}</Text>
                 <View style={styles.categoryBadge}>
                   <Text style={styles.categoryText}>{report.category}</Text>
                 </View>
@@ -166,7 +222,7 @@ const MedicalRecordsScreen = () => {
         ) : (
           <Text>No reports yet.</Text>
         )}
-      </View>
+      </View> */}
       
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>All Reports</Text>
@@ -183,7 +239,7 @@ const MedicalRecordsScreen = () => {
               onPress={() => viewReportDetails(report)}
             >
               <View style={styles.reportHeader}>
-                <Text style={styles.reportTitle} numberOfLines={1}>{report.category}</Text>
+                <Text style={styles.reportTitle} numberOfLines={1}>{getCategoryDisplayName(report.category)}</Text>
                 <View style={styles.categoryBadge}>
                   <Text style={styles.categoryText}>{report.category}</Text>
                 </View>
@@ -208,7 +264,7 @@ const MedicalRecordsScreen = () => {
           <View style={{ backgroundColor: 'white', borderRadius: 15, padding: 20, width: '90%', maxHeight: '80%' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 }}>
               <Text style={{ fontSize: 20, fontWeight: 'bold', textTransform: 'capitalize' }}>
-                {selectedReport?.category}
+                {selectedReport?.category ? getCategoryDisplayName(selectedReport.category) : ''}
               </Text>
               <TouchableOpacity onPress={closeReportDetailModal}>
                 <Text style={{ fontSize: 18, color: '#666' }}>✕</Text>
@@ -370,6 +426,79 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginRight: 4,
     marginBottom: 4,
+  },
+  analysisSection: {
+    backgroundColor: 'white',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  analysisHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  analysisTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#111827',
+    marginLeft: 8,
+  },
+  analysisViewAll: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0d9488',
+  },
+  analysisCard: {
+    backgroundColor: '#f9fafb',
+    padding: 16,
+    borderRadius: 12,
+  },
+  analysisIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#ecfdf5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  analysisCardTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  analysisCardSubtitle: {
+    fontSize: 13,
+    color: '#6b7280',
+    marginTop: 4,
+  },
+  addReportButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0d9488',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    marginVertical: 16,
+    alignSelf: 'flex-start',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  addReportButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
   },
 });
 

@@ -1,292 +1,243 @@
 // src/services/api.ts
 // API service for Aarogyam mobile app (Expo / React Native friendly)
 
+
+
 const getBaseUrl = () => {
-  // Read from environment or fallback
   const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
   if (fromEnv && fromEnv.length) return fromEnv;
-  // dev fallback for emulator (but prefer explicit EXPO_PUBLIC_API_BASE_URL)
-  // return 'http://10.0.2.2:5000';
-  return 'https://aarogyam-backend-l9yg.onrender.com';
 
+  // Fallback to localhost for development
+  return 'http://192.168.1.188:5001'; // Use the same IP as in .env file, port 5001 for testing
 };
 
 export const API_BASE_URL = getBaseUrl();
 
-// In-memory token storage (works for RN; optionally persist to SecureStore later)
+/* ================= AUTH TOKEN ================= */
+
 let authToken: string | null = null;
+
 export const setAuthToken = (token: string | null) => {
   authToken = token;
 };
-const getAuthToken = () => authToken;
 
-// Cache for GET requests
+export const getAuthToken = () => authToken;
+
+/* ================= CACHE ================= */
+
 const apiCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-/**
- * Normalizes endpoint -> absolute url
- * - If endpoint is absolute (starts with http) -> returns as-is
- * - If endpoint starts with /api/... -> join BASE + endpoint
- * - If endpoint starts with /... (no /api) -> join BASE + /api + endpoint
- */
+export const clearCache = (endpoint?: string) => {
+  if (!endpoint) {
+    apiCache.clear();
+    return;
+  }
+
+  [...apiCache.keys()].forEach(key => {
+    if (key.includes(endpoint)) apiCache.delete(key);
+  });
+};
+
+export const clearAllCache = () => {
+  apiCache.clear();
+};
+
+/* ================= HELPERS ================= */
+
 const buildUrl = (endpoint: string) => {
   if (!endpoint) throw new Error('Endpoint required');
-  if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) return endpoint;
 
-  // ensure leading slash
+  if (endpoint.startsWith('http')) return endpoint;
+
   const ep = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
   if (ep.startsWith('/api/')) {
     return `${API_BASE_URL}${ep}`;
   }
 
-  // default behavior: add /api prefix if not present
   return `${API_BASE_URL}/api${ep}`;
 };
 
 const parseJsonSafely = async (res: Response) => {
-  const txt = await res.text();
+  const text = await res.text();
   try {
-    return txt ? JSON.parse(txt) : null;
+    return text ? JSON.parse(text) : null;
   } catch {
-    // not JSON
-    return txt || null;
+    return text || null;
   }
 };
 
-const apiRequest = async (endpoint: string, options: any = {}) => {
+/* ================= CORE REQUEST ================= */
+
+const apiRequest = async (
+  endpoint: string,
+  options: {
+    method?: string;
+    body?: any;
+    headers?: Record<string, string>;
+    cache?: boolean; // 👈 NEW FLAG
+  } = {}
+) => {
   const url = buildUrl(endpoint);
   const method = (options.method || 'GET').toUpperCase();
+  const useCache = options.cache !== false && method === 'GET';
 
-  // Create cache key for GET requests
   const cacheKey = `${method}:${url}`;
 
-  // Check cache for GET requests
-  if (method === 'GET' && apiCache.has(cacheKey)) {
-    const { data, timestamp } = apiCache.get(cacheKey)!;
-    if (Date.now() - timestamp < CACHE_DURATION) {
-      return { data, error: null, status: 200 };
-    } else {
-      // Remove expired cache entry
-      apiCache.delete(cacheKey);
+  // ✅ READ CACHE (ONLY FOR GET)
+  if (useCache && apiCache.has(cacheKey)) {
+    const cached = apiCache.get(cacheKey)!;
+    if (Date.now() - cached.timestamp < CACHE_DURATION) {
+      return { data: cached.data, error: null, status: 200 };
     }
+    apiCache.delete(cacheKey);
   }
 
-  // method default GET
-  // clone headers safely
   const headers: Record<string, string> = {
     ...(options.headers || {}),
   };
 
-  // apply Content-Type for non-GET when not provided and body is not FormData
-  const bodyProvided = options.body !== undefined && options.body !== null;
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-
-  if (method !== 'GET' && bodyProvided && !isFormData && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
-  }
-
-  // auth
   const token = getAuthToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  // stringify body when needed (not for FormData)
-  let body: any = undefined;
-  if (bodyProvided) {
-    if (isFormData) {
-      body = options.body; // leave formdata as-is; remove Content-Type header if present (browser sets boundary)
-      // remove Content-Type header if developer accidentally set it
-      if (headers['Content-Type']) delete headers['Content-Type'];
-    } else if (typeof options.body === 'string') {
+  let body: any;
+  if (options.body !== undefined) {
+    if (options.body instanceof FormData) {
       body = options.body;
     } else {
-      try {
-        body = JSON.stringify(options.body);
-      } catch (err) {
-        body = options.body;
-      }
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(options.body);
     }
   }
-
-  const fetchConfig: RequestInit = {
-    method,
-    headers,
-    ...(body !== undefined ? { body } : {}),
-    // credentials omitted for RN/fetch; set if you require cookies in web
-  };
 
   try {
-    const res = await fetch(url, fetchConfig);
+    const res = await fetch(url, {
+      method,
+      headers,
+      body,
+    });
 
-    // Try parse JSON/text
     const parsed = await parseJsonSafely(res);
 
+    // ✅ SUCCESS
     if (res.ok) {
-      // Cache GET responses
-      if (method === 'GET') {
-        apiCache.set(cacheKey, { data: parsed, timestamp: Date.now() });
+      if (useCache) {
+        apiCache.set(cacheKey, {
+          data: parsed,
+          timestamp: Date.now(),
+        });
       }
-      return { data: parsed, error: null, status: res.status };
+
+      return {
+        data: parsed,
+        error: null,
+        status: res.status,
+      };
     }
 
-    // non-ok
-    const message = (parsed && (parsed.message || parsed.error)) || `HTTP ${res.status}: ${res.statusText}`;
-    
-    // Clear cache on error
-    apiCache.delete(cacheKey);
-    
-    return { data: null, error: message, status: res.status, raw: parsed };
+    // ❌ ERROR (DO NOT CACHE)
+    return {
+      data: null,
+      error: parsed?.error || parsed?.message || `HTTP ${res.status}`,
+      status: res.status,
+      raw: parsed,
+    };
   } catch (err: any) {
-    // Clear cache on network error
-    apiCache.delete(cacheKey);
-    
-    return { data: null, error: `Network error - ${err?.message || 'check device/network/backend'}`, status: null };
+    return {
+      data: null,
+      error: `Network error: ${err?.message || 'Unknown error'}`,
+      status: null,
+    };
   }
 };
 
-// Helper function to clear cache for a specific endpoint
-export const clearCache = (endpoint: string) => {
-  const keysToDelete: string[] = [];
-  apiCache.forEach((value, key) => {
-    if (key.endsWith(endpoint)) {
-      keysToDelete.push(key);
-    }
-  });
-  keysToDelete.forEach(key => apiCache.delete(key));
-};
+/* ================= HEALTH ================= */
 
-// Helper function to clear all cache
-export const clearAllCache = () => {
-  apiCache.clear();
-};
+export const testConnectivity = async () =>
+  apiRequest('/health', { method: 'GET', cache: false });
 
-// convenience health check
-export const testConnectivity = async () => {
-  return apiRequest('/health', { method: 'GET' }); // buildUrl will add /api -> /api/health
-};
+/* ================= REPORT API ================= */
 
-/* ----------------- Specific API groups ----------------- */
+export const reportAPI = {
+  getReports: async () =>
+    apiRequest('/reports', { method: 'GET' }),
 
-// Auth
-export const authAPI = {
-  register: async (userData: any) => apiRequest('/auth/register', { method: 'POST', body: userData }),
-  login: async (credentials: any) => {
-    // Clear cache on login
-    clearAllCache();
-    return apiRequest('/auth/login', { method: 'POST', body: credentials });
+  getReportById: async (id: string) =>
+    apiRequest(`/reports/${id}`, { method: 'GET' }),
+
+  getReportStats: async () =>
+    apiRequest('/reports/stats', { method: 'GET' }),
+
+  getReportAbnormalities: async (id: string) =>
+    apiRequest(`/reports/${id}/abnormalities`, { method: 'GET' }),
+
+  // 🔥 IMPORTANT: NO CACHE HERE
+  getReportTrendAnalysis: async () =>
+    apiRequest('/reports/trend-analysis', {
+      method: 'GET',
+      cache: false, // 👈 FIX
+    }),
+
+  createReport: async (data: any) => {
+    clearCache('/reports');
+    return apiRequest('/reports', { method: 'POST', body: data });
   },
-  getProfile: async () => apiRequest('/auth/profile', { method: 'GET' }),
-  updateProfile: async (profileData: any) => apiRequest('/auth/profile', { method: 'PUT', body: profileData }),
-  // add more auth helpers as needed
+
+  updateReport: async (id: string, data: any) => {
+    clearCache('/reports');
+    return apiRequest(`/reports/${id}`, { method: 'PUT', body: data });
+  },
+
+  deleteReport: async (id: string) => {
+    clearCache('/reports');
+    return apiRequest(`/reports/${id}`, { method: 'DELETE' });
+  },
 };
 
-// Appointments
+/* ================= APPOINTMENT API ================= */
+
 export const appointmentAPI = {
-  createAppointment: async (appointmentData: any) => {
-    // Clear cache when creating appointment
+  createAppointment: async (data: any) => {
     clearCache('/appointments');
-    return apiRequest('/appointments', { method: 'POST', body: appointmentData });
+    return apiRequest('/appointments', { method: 'POST', body: data });
   },
-  createPublicAppointment: async (appointmentData: any) => apiRequest('/appointments/public', { method: 'POST', body: appointmentData }),
-  getAppointments: async () => {
-    return apiRequest('/appointments', { method: 'GET' });
-  },
-  getAppointmentById: async (id: string) => apiRequest(`/appointments/${id}`, { method: 'GET' }),
-  updateAppointment: async (id: string, appointmentData: any) => {
-    // Clear cache when updating appointment
+
+  createPublicAppointment: async (data: any) => {
     clearCache('/appointments');
-    return apiRequest(`/appointments/${id}`, { method: 'PUT', body: appointmentData });
+    return apiRequest('/appointments/public', { method: 'POST', body: data });
   },
+
+  getAppointments: async () =>
+    apiRequest('/appointments', { method: 'GET' }),
+
+  getAppointmentById: async (id: string) =>
+    apiRequest(`/appointments/${id}`, { method: 'GET' }),
+
+  updateAppointmentStatus: async (id: string, status: string) => {
+    clearCache('/appointments');
+    return apiRequest(`/appointments/${id}`, { method: 'PUT', body: { status } });
+  },
+
+  updateAppointment: async (id: string, data: any) => {
+    clearCache('/appointments');
+    return apiRequest(`/appointments/${id}`, { method: 'PUT', body: data });
+  },
+
   cancelAppointment: async (id: string) => {
-    // Clear cache when deleting appointment
     clearCache('/appointments');
     return apiRequest(`/appointments/${id}`, { method: 'DELETE' });
   },
 };
 
-// Reports
-export const reportAPI = {
-  createReport: async (reportData: any) => {
-    // Clear cache when creating report
-    clearCache('/reports');
-    return apiRequest('/reports', { method: 'POST', body: reportData });
-  },
-  getReports: async () => apiRequest('/reports', { method: 'GET' }),
-  getReportById: async (id: string) => apiRequest(`/reports/${id}`, { method: 'GET' }),
-  updateReport: async (id: string, reportData: any) => {
-    // Clear cache when updating report
-    clearCache('/reports');
-    return apiRequest(`/reports/${id}`, { method: 'PUT', body: reportData });
-  },
-  deleteReport: async (id: string) => {
-    // Clear cache when deleting report
-    clearCache('/reports');
-    return apiRequest(`/reports/${id}`, { method: 'DELETE' });
-  },
-  getReportStats: async () => apiRequest('/reports/stats', { method: 'GET' }),
-  getReportAbnormalities: async (id: string) => apiRequest(`/reports/${id}/abnormalities`, { method: 'GET' }),
-};
-
-// Contact
-export const contactAPI = {
-  submitMessage: async (messageData: any) => apiRequest('/contact', { method: 'POST', body: messageData }),
-  getMessages: async () => apiRequest('/contact', { method: 'GET' }),
-  updateMessageStatus: async (id: string, status: string) => {
-    // Clear cache when updating message
-    clearCache('/contact');
-    return apiRequest(`/contact/${id}`, { method: 'PUT', body: { status } });
-  },
-  deleteMessage: async (id: string) => {
-    // Clear cache when deleting message
-    clearCache('/contact');
-    return apiRequest(`/contact/${id}`, { method: 'DELETE' });
-  },
-};
-
-// Chat
-export const chatAPI = {
-  createConversation: async (title?: string) => {
-    return apiRequest('/chat', { method: 'POST', body: { title } });
-  },
-  getConversations: async () => {
-    return apiRequest('/chat', { method: 'GET' });
-  },
-  getConversationById: async (id: string) => {
-    return apiRequest(`/chat/${id}`, { method: 'GET' });
-  },
-  sendMessage: async (conversationId: string, content: string) => {
-    return apiRequest(`/chat/${conversationId}/messages`, {
-      method: 'POST',
-      body: {
-        sender: 'user',
-        content
-      }
-    });
-  },
-  addAIResponse: async (conversationId: string, content: string) => {
-    return apiRequest(`/chat/${conversationId}/messages`, {
-      method: 'POST',
-      body: {
-        sender: 'ai',
-        content
-      }
-    });
-  },
-  deleteConversation: async (id: string) => {
-    return apiRequest(`/chat/${id}`, { method: 'DELETE' });
-  }
-};
+/* ================= EXPORT ================= */
 
 export default {
   API_BASE_URL,
   setAuthToken,
-  testConnectivity,
   clearCache,
   clearAllCache,
-  authAPI,
-  appointmentAPI,
+  testConnectivity,
   reportAPI,
-  contactAPI,
-  chatAPI
+  appointmentAPI,
 };

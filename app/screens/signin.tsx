@@ -13,11 +13,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import CountrySelect from "react-native-country-select";
+import CountryPicker from "react-native-country-picker-modal";
 
 import {
   sendOtpToPhone,
-  signInWithEmail,
   confirmOtp,
   checkPhoneNumberRegistration,
 } from "../../utils/twilioAuth";
@@ -26,10 +25,6 @@ const RESEND_TIMEOUT = 30;
 
 const Signin = () => {
   const router = useRouter();
-
-  // EMAIL login
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   // COUNTRY + PHONE login
   const [country, setCountry] = useState<any>({
@@ -79,7 +74,7 @@ const Signin = () => {
   /** Format phone number */
   const formatPhoneNumber = useCallback(
     (phone: string) => {
-      let p = phone.replace(/[^\d]/g, "").trim();
+      let p = phone.replace(/[\D]/g, "").trim();
       const code = country.callingCode?.[0] || "91";
 
       // If 10 digits, assume local
@@ -90,24 +85,7 @@ const Signin = () => {
     [country]
   );
 
-  /** ---------------- EMAIL LOGIN ---------------- */
-  const handleEmailLogin = useCallback(async () => {
-    if (!email || !password) return Alert.alert("Missing fields", "Fill all fields");
-
-    setLoading(true);
-    try {
-      const res = await signInWithEmail(email.trim(), password);
-      if (res.success) router.replace("/(tabs)/home");
-      else Alert.alert("Login Failed", res.error || "Invalid credentials");
-    } catch (err) {
-      console.error(err);
-      Alert.alert("Error", "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }, [email, password]);
-
-  /** ---------------- SEND OTP ---------------- */
+  /** ---------------- CONTINUE BUTTON (CHECK AUTHORIZATION AND SEND OTP) ---------------- */
   const handleSendOtp = useCallback(async () => {
     if (!phoneNumber) return Alert.alert("Missing number", "Enter phone number");
 
@@ -116,11 +94,33 @@ const Signin = () => {
     setLoading(true);
     try {
       const check = await checkPhoneNumberRegistration(formatted);
+      
       if (!check.registered) {
         setLoading(false);
-        return Alert.alert("Not Registered", "Please sign up first");
+        return Alert.alert("Not Registered", "Please contact admin to register your account");
       }
 
+      // Check if user is authorized by admin
+      if (!check.authorized) {
+        setLoading(false);
+        return Alert.alert("Unauthorized", "Your account has not been authorized by admin. Please contact admin for authorization.");
+      }
+
+      // If user is authorized but not registered (profile not completed), redirect to CompleteProfile after OTP verification
+      if (check.authorized && !check.isRegistered) {
+        // Send OTP first, then redirect after verification
+        const result = await sendOtpToPhone(formatted);
+        if (result.success) {
+          setShowOtpInput(true);
+          startResendTimer();
+          Alert.alert("Profile Incomplete", "Please complete your profile after OTP verification");
+        } else {
+          Alert.alert("Error", result.error || "Failed to send OTP");
+        }
+        return;
+      }
+
+      // If user is authorized and profile is completed, send OTP and go to home
       const result = await sendOtpToPhone(formatted);
       if (result.success) {
         setShowOtpInput(true);
@@ -167,8 +167,19 @@ const Signin = () => {
 
     try {
       const res = await confirmOtp(otp.trim(), formatted);
-      if (res.success) router.replace("/(tabs)/home");
-      else Alert.alert("Invalid OTP", res.error || "Try again");
+      if (res.success) {
+        // Check if user profile is complete
+        const profileCheck = await import('../../utils/twilioAuth').then(module => module.isUserProfileComplete());
+        if (profileCheck.success && (!profileCheck.isComplete || !profileCheck.isRegistered)) {
+          // Navigate to CompleteProfile screen if profile is not complete
+          router.replace("/screens/CompleteProfile");
+        } else {
+          // Navigate to home page if profile is complete
+          router.replace("/(tabs)/home");
+        }
+      } else {
+        Alert.alert("Invalid OTP", res.error || "Try again");
+      }
     } catch (err) {
       console.error(err);
       Alert.alert("Error", "Verification failed");
@@ -180,16 +191,6 @@ const Signin = () => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
       <StatusBar style="dark" />
-
-      {/* ---------------- COUNTRY SELECT MODAL ---------------- */}
-      <CountrySelect
-        visible={showCountryPicker}
-        onClose={() => setShowCountryPicker(false)}
-        onCountryPress={(c) => {
-          setCountry(c);
-          setShowCountryPicker(false);
-        }}
-      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -299,97 +300,26 @@ const Signin = () => {
                 />
               </View>
 
-              {/* SEND OTP */}
-              <TouchableOpacity
-                onPress={handleSendOtp}
-                disabled={loading}
-                style={{
-                  backgroundColor: "#0d493d",
-                  paddingVertical: 14,
-                  borderRadius: 16,
-                  alignItems: "center",
-                  marginTop: 20,
-                }}
-              >
-                {loading ? <ActivityIndicator color="white" /> : (
-                  <Text style={{ color: "white", fontSize: 18, fontWeight: "600" }}>
-                    Send OTP
-                  </Text>
-                )}
-              </TouchableOpacity>
             </View>
           )}
 
-          {/* Divider */}
-          <View style={{ flexDirection: "row", marginVertical: 18, alignItems: "center" }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: "#ccc" }} />
-            <Text style={{ marginHorizontal: 12, color: "#777" }}>OR</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: "#ccc" }} />
-          </View>
-
-          {/* ---------------- EMAIL LOGIN ---------------- */}
-          <TextInput
-            placeholder="Email"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-            style={{
-              borderBottomWidth: 1,
-              borderColor: "#ccc",
-              paddingBottom: 8,
-              fontSize: 18,
-              marginBottom: 12,
-            }}
-          />
-
-          <TextInput
-            placeholder="Password"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            style={{
-              borderBottomWidth: 1,
-              borderColor: "#ccc",
-              paddingBottom: 8,
-              fontSize: 18,
-              marginBottom: 12,
-            }}
-          />
-
-          {/* Email Sign-in */}
+          {/* CONTINUE BUTTON */}
           <TouchableOpacity
-            onPress={handleEmailLogin}
-            disabled={loading}
+            onPress={handleSendOtp}
+            disabled={loading || !phoneNumber}
             style={{
-              backgroundColor: "#0d493d",
+              backgroundColor: phoneNumber ? "#0d493d" : "#ccc",
               paddingVertical: 14,
               borderRadius: 16,
               alignItems: "center",
-              marginTop: 10,
+              marginTop: 20,
             }}
           >
             {loading ? <ActivityIndicator color="white" /> : (
               <Text style={{ color: "white", fontSize: 18, fontWeight: "600" }}>
-                Sign In with Email
+                Continue
               </Text>
             )}
-          </TouchableOpacity>
-
-          {/* Go to Signup */}
-          <TouchableOpacity
-            onPress={() => router.push("./signup")}
-            style={{
-              marginTop: 12,
-              paddingVertical: 14,
-              borderRadius: 16,
-              borderWidth: 1,
-              borderColor: "#0d493d",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#0d493d", fontSize: 18, fontWeight: "600" }}>
-              Don't have an account? Sign Up
-            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

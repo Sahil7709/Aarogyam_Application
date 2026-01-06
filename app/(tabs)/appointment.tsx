@@ -367,6 +367,14 @@ export default function Appointment() {
     // Handle ISO date format - FIXED: Better handling
     if (typeof dateString === "string" && dateString.includes("T")) {
       const datePart = dateString.split("T")[0];
+      // Defensive check for datePart before calling split
+      if (!datePart) {
+        return new Date().toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      }
       const [year, month, day] = datePart.split("-").map(Number);
       const date = new Date(year, month - 1, day);
       return date.toLocaleDateString("en-US", {
@@ -381,7 +389,16 @@ export default function Appointment() {
       typeof dateString === "string" &&
       dateString.match(/^\d{4}-\d{2}-\d{2}$/)
     ) {
+      // Defensive check before calling split
       const [year, month, day] = dateString.split("-").map(Number);
+      // Check if any of the values are NaN after mapping
+      if (year !== year || month !== month || day !== day) { // Check for NaN
+        return new Date().toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      }
       const date = new Date(year, month - 1, day);
       return date.toLocaleDateString("en-US", {
         year: "numeric",
@@ -423,6 +440,9 @@ export default function Appointment() {
   };
 
   const getStatusColor = (status: string) => {
+    // Defensive check for undefined or null status
+    if (!status) return "bg-gray-100";
+    
     switch (status.toLowerCase()) {
       case "pending":
         return "bg-yellow-100";
@@ -438,6 +458,9 @@ export default function Appointment() {
   };
 
   const getStatusTextColor = (status: string) => {
+    // Defensive check for undefined or null status
+    if (!status) return "text-gray-700";
+    
     switch (status.toLowerCase()) {
       case "pending":
         return "text-yellow-700";
@@ -577,8 +600,7 @@ export default function Appointment() {
                     <Text
                       className={`text-xs font-bold ${getStatusTextColor(appt.status)}`}
                     >
-                      {appt.status.charAt(0).toUpperCase() +
-                        appt.status.slice(1)}
+                      {appt.status ? appt.status.charAt(0).toUpperCase() + appt.status.slice(1) : 'Unknown'}
                     </Text>
                   </View>
                 </View>

@@ -40,10 +40,30 @@ export default function AppointmentDetailScreen() {
         } else if (typeof data.date === 'string' && data.date.includes('T')) {
           // Handle ISO date format
           const datePart = data.date.split('T')[0];
-          [year, month, day] = datePart.split('-').map(Number);
+          // Defensive check for datePart before calling split
+          if (!datePart) {
+            year = new Date().getFullYear();
+            month = new Date().getMonth() + 1;
+            day = new Date().getDate();
+          } else {
+            [year, month, day] = datePart.split('-').map(Number);
+            // Check if any of the values are NaN after mapping
+            if (year !== year || month !== month || day !== day) { // Check for NaN
+              year = new Date().getFullYear();
+              month = new Date().getMonth() + 1;
+              day = new Date().getDate();
+            }
+          }
         } else if (typeof data.date === 'string' && data.date.match(/^\d{4}-\d{2}-\d{2}$/)) {
           // Handle YYYY-MM-DD format
+          // Defensive check before calling split
           [year, month, day] = data.date.split('-').map(Number);
+          // Check if any of the values are NaN after mapping
+          if (year !== year || month !== month || day !== day) { // Check for NaN
+            year = new Date().getFullYear();
+            month = new Date().getMonth() + 1;
+            day = new Date().getDate();
+          }
         } else {
           // Fallback for other string formats
           const date = new Date(data.date);
@@ -59,9 +79,17 @@ export default function AppointmentDetailScreen() {
             day = now.getDate();
           }
         }
-        const [hours, minutes] = data.time.split(':').map(Number);
-        setNewDate(new Date(year, month - 1, day));
-        setNewTime(new Date(year, month - 1, day, hours, minutes));
+        
+        // Defensive check for time before calling split
+        if (data.time && typeof data.time === 'string') {
+          const [hours, minutes] = data.time.split(':').map(Number);
+          setNewDate(new Date(year, month - 1, day));
+          setNewTime(new Date(year, month - 1, day, hours, minutes));
+        } else {
+          // Handle case where time is undefined or not a string
+          setNewDate(new Date(year, month - 1, day));
+          setNewTime(new Date(year, month - 1, day, 0, 0)); // Default to 00:00
+        }
       } else {
         Alert.alert("Error", error || "Failed to fetch appointment details");
         router.back();
@@ -102,6 +130,15 @@ export default function AppointmentDetailScreen() {
     // Handle ISO date format - FIXED: Better handling
     if (typeof dateString === 'string' && dateString.includes('T')) {
       const datePart = dateString.split('T')[0];
+      // Defensive check for datePart before calling split
+      if (!datePart) {
+        return new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      }
       const [year, month, day] = datePart.split('-').map(Number);
       const date = new Date(year, month - 1, day);
       return date.toLocaleDateString('en-US', {
@@ -114,7 +151,17 @@ export default function AppointmentDetailScreen() {
     
     // Handle YYYY-MM-DD format - FIXED: Better handling
     if (typeof dateString === 'string' && dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      // Defensive check before calling split
       const [year, month, day] = dateString.split('-').map(Number);
+      // Check if any of the values are NaN after mapping
+      if (year !== year || month !== month || day !== day) { // Check for NaN
+        return new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      }
       const date = new Date(year, month - 1, day);
       return date.toLocaleDateString('en-US', {
         weekday: 'long',
@@ -147,6 +194,9 @@ export default function AppointmentDetailScreen() {
   };
 
   const formatTimeDisplay = (timeString: string) => {
+    // Defensive check for undefined or null timeString
+    if (!timeString) return "N/A";
+    
     // Assuming timeString is in HH:MM format
     const [hours, minutes] = timeString.split(':').map(Number);
     const date = new Date();
@@ -159,6 +209,9 @@ export default function AppointmentDetailScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    // Defensive check for undefined or null status
+    if (!status) return "bg-gray-100";
+    
     switch (status.toLowerCase()) {
       case "pending":
         return "bg-yellow-100";
@@ -174,6 +227,9 @@ export default function AppointmentDetailScreen() {
   };
 
   const getStatusTextColor = (status: string) => {
+    // Defensive check for undefined or null status
+    if (!status) return "text-gray-700";
+    
     switch (status.toLowerCase()) {
       case "pending":
         return "text-yellow-700";
@@ -303,7 +359,7 @@ export default function AppointmentDetailScreen() {
               </View>
               <View className={`px-3 py-1.5 rounded-full ${getStatusColor(appointment.status)}`}>
                 <Text className={`text-sm font-bold ${getStatusTextColor(appointment.status)}`}>
-                  {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
+                  {appointment.status ? appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) : 'Unknown'}
                 </Text>
               </View>
             </View>

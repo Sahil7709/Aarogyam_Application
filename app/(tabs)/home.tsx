@@ -12,6 +12,7 @@ import {
   Shield,
   TrendingUp,
   Users,
+  Heart,
 } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -20,6 +21,31 @@ import { reportAPI } from "../../utils/api";
 import { getUserProfile } from "../../utils/twilioAuth";
 
 // Define the MedicalReport type
+// Helper function to convert category values to display names
+const getCategoryDisplayName = (category: string): string => {
+  const categoryMap: { [key: string]: string } = {
+    'blood-test': 'Hematology',
+    'gut-test': 'Gastroenterology',
+    'urine-test': 'Urology',
+    'liver-function': 'Hepatology',
+    'kidney-function': 'Nephrology',
+    'lipid-profile': 'Cardiology',
+    'thyroid-test': 'Endocrinology',
+    'diabetes-panel': 'Diabetes',
+    'cardiac-markers': 'Cardiac',
+    'inflammatory-markers': 'Inflammatory',
+    'vitamin-levels': 'Vitamin',
+    'mineral-levels': 'Mineral',
+    'hormone-test': 'Hormone',
+    'tumor-markers': 'Tumor',
+    'allergy-test': 'Allergy',
+    'immunology-test': 'Immunology',
+    'coagulation-profile': 'Coagulation',
+    'electrolyte-panel': 'Electrolyte',
+  };
+  return categoryMap[category] || category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ');
+};
+
 interface MedicalReport {
   _id: string;
   category: string;
@@ -144,7 +170,7 @@ export default function Home() {
           <View className="flex-row justify-between items-center">
             <View>
               <Text className="text-white text-xl font-semibold">
-                Welcome Back {user?.name || "User"}
+                Welcome {user?.name || "User"}
               </Text>
               <Text className="text-white/80 text-sm mt-1">
                 How are you feeling today?
@@ -180,9 +206,10 @@ export default function Home() {
 
           <QuickButton
             icon={<ActivityIcon size={26} color="white" />}
-            title="Activity"
+            title="Trends"
             bg="bg-purple-500"
-            onPress={() => router.push("/screens/activity")}
+            // onPress={() => router.push("/screens/activity")}
+            onPress={() => router.push("/")}
           />
 
           <QuickButton
@@ -229,7 +256,7 @@ export default function Home() {
                   <View className="flex-row justify-between items-start">
                     <View className="flex-1">
                       <Text className="font-semibold text-gray-900 capitalize text-lg">
-                        {report.category}
+                        {getCategoryDisplayName(report.category)}
                       </Text>
                       <Text className="text-gray-500 text-sm mt-1">
                         {new Date(report.date).toLocaleDateString()}
@@ -260,7 +287,7 @@ export default function Home() {
             <View className="bg-white rounded-3xl p-6 w-full max-w-md max-h-[80%]">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-xl font-bold text-gray-900 capitalize">
-                  {selectedReport.category}
+                  {getCategoryDisplayName(selectedReport.category)}
                 </Text>
                 <TouchableOpacity onPress={closeReportModal}>
                   <Text className="text-teal-600 font-bold">Close</Text>
@@ -331,6 +358,40 @@ export default function Home() {
           </View>
         )}
 
+        {/* Report Analysis Section */}
+        <View className="mt-12 px-4">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-semibold text-gray-900">
+              Health Trend Analysis
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push("/screens/reportAnalysis" as any)}
+            >
+              <Text className="text-teal-600 font-medium">View all</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <TouchableOpacity
+            className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"
+            onPress={() => router.push("/screens/reportAnalysis" as any)}
+          >
+            <View className="flex-row items-center">
+              <View className="w-12 h-12 rounded-full bg-teal-100 items-center justify-center mr-4">
+                <Heart size={24} color="#0d9488" />
+              </View>
+              <View className="flex-1">
+                <Text className="font-semibold text-gray-900 text-lg">
+                  Analyze Your Health Trends
+                </Text>
+                <Text className="text-gray-500 text-sm mt-1">
+                  Compare your last 3 reports to see health trends
+                </Text>
+              </View>
+              <ArrowRight size={20} color="#9ca3af" />
+            </View>
+          </TouchableOpacity>
+        </View>
+
         {/* ---------------------- BIOLOGICAL ASSESSMENT ------------------------- */}
         <View className="mt-12 px-4">
           <View className="flex-row justify-between">
@@ -367,9 +428,9 @@ export default function Home() {
             <ArrowRight size={18} color="#fff" className="ml-2" />
           </TouchableOpacity>
 
-          <Text className="text-center text-gray-500 text-xs mt-3">
+          {/* <Text className="text-center text-gray-500 text-xs mt-3">
             Free • No registration required • Results in 5 minutes
-          </Text>
+          </Text> */}
         </View>
 
         {/* ---------------------- SERVICES ------------------------- */}

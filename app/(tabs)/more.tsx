@@ -16,16 +16,36 @@ import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+interface MenuItem {
+  id: number;
+  title: string;
+  icon: any;
+  screen: string;
+  badge?: string;
+}
+
+interface MenuSection {
+  title: string;
+  items: MenuItem[];
+}
+
 export default function More() {
   const router = useRouter();
 
-  const menuSections = [
+  const menuSections: MenuSection[] = [
+    {
+      title: 'Health Records',
+      items: [
+        { id: 13, title: 'Report Analysis', icon: Heart, screen: 'screens/reportAnalysis', badge: undefined },
+        { id: 14, title: 'My Records', icon: MessageCircle, screen: 'screens/records', badge: undefined },
+      ]
+    },
     {
       title: 'Support',
       items: [
-        { id: 1, title: 'FAQ', icon: HelpCircle, screen: 'screens/faq' },
-        { id: 2, title: 'Contact Us', icon: Mail, screen: 'screens/contact' },
-        { id: 3, title: 'Medical Assistant', icon: MessageCircle, screen: 'screens/chat' },
+        { id: 1, title: 'FAQ', icon: HelpCircle, screen: 'screens/faq', badge: undefined },
+        { id: 2, title: 'Contact Us', icon: Mail, screen: 'screens/contact', badge: undefined },
+        { id: 3, title: 'Medical Assistant', icon: MessageCircle, screen: 'screens/chat', badge: undefined },
       ]
     },
     {
@@ -33,30 +53,30 @@ export default function More() {
       items: [
         // { id: 4, title: 'Our Services', icon: Briefcase, screen: 'screens/service' },
         // { id: 5, title: 'About Us', icon: FileText, screen: 'screens/meds' },
-        { id: 6, title: 'Terms & Conditions', icon: Shield, screen: 'screens/meds' },
+        { id: 6, title: 'Terms & Conditions', icon: Shield, screen: 'screens/meds', badge: undefined },
       ]
     },
     {
       title: 'Preferences',
       items: [
-        { id: 7, title: 'Settings', icon: Settings, screen: 'screens/meds' },
-        { id: 8, title: 'Notifications', icon: Bell, screen: 'screens/meds' },
-        { id: 9, title: 'Privacy Policy', icon: Lock, screen: 'screens/meds' },
+        { id: 7, title: 'Settings', icon: Settings, screen: 'screens/meds', badge: undefined },
+        { id: 8, title: 'Notifications', icon: Bell, screen: 'screens/meds', badge: undefined },
+        { id: 9, title: 'Privacy Policy', icon: Lock, screen: 'screens/meds', badge: undefined },
       ]
     },
     {
       title: 'More',
       items: [
-        { id: 10, title: 'Rate Us', icon: Star, screen: 'screens/meds' },
-        { id: 11, title: 'Share App', icon: Share2, screen: 'screens/meds' },
-        { id: 12, title: 'Favorites', icon: Heart, screen: 'screens/meds' },
+        { id: 10, title: 'Rate Us', icon: Star, screen: 'screens/meds', badge: undefined },
+        { id: 11, title: 'Share App', icon: Share2, screen: 'screens/meds', badge: undefined },
+        { id: 12, title: 'Favorites', icon: Heart, screen: 'screens/meds', badge: undefined },
       ]
     }
   ];
 
-  const handlePress = (item) => {
+  const handlePress = (item: MenuItem) => {
     if (item.screen) {
-      router.push(`/${item.screen}`);
+      router.push(`/${item.screen}` as any);
     }
   };
 

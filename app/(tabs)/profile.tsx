@@ -50,8 +50,8 @@ export default function Profile() {
 
   // Health conditions
   const healthConditions = [
-    { condition: "Hypertension", status: "Stable", date: "Diagnosed: Jan 2023" },
-    { condition: "Diabetes Type 2", status: "Managed", date: "Diagnosed: Mar 2022" },
+    { condition: "Hypertension", date: "Diagnosed: Jan 2023" },
+    { condition: "Diabetes Type 2", date: "Diagnosed: Mar 2022" },
   ];
 
   // Recent activity
@@ -296,9 +296,6 @@ export default function Profile() {
               >
                 <View className="flex-row justify-between items-center">
                   <Text className="font-semibold text-gray-900">{condition.condition}</Text>
-                  <View className="bg-green-100 px-3 py-1 rounded-full">
-                    <Text className="text-green-700 text-xs font-semibold">{condition.status}</Text>
-                  </View>
                 </View>
                 <Text className="text-gray-500 text-sm mt-1">{condition.date}</Text>
               </View>

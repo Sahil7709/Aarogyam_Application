@@ -26,12 +26,12 @@ export async function sendOtpToPhone(phoneNumber: string) {
       }
       
       // For other HTTP errors
-      const errorData = await response.json().catch(() => ({}));
+      const errorData: any = await response.json().catch(() => ({}));
       console.log("Server error sending OTP:", response.status, errorData);
       return { success: false, error: errorData.message || `Server error (${response.status})` };
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     console.log("OTP sent successfully:", data);
     // Store the phone number for later verification
@@ -75,12 +75,12 @@ export async function confirmOtp(otp: string, phone?: string) {
       }
       
       // For other HTTP errors
-      const errorData = await response.json().catch(() => ({}));
+      const errorData: any = await response.json().catch(() => ({}));
       console.log("Server error verifying OTP:", response.status, errorData);
       return { success: false, error: errorData.message || `Server error (${response.status})` };
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     console.log("OTP verified successfully:", data);
     // Store the token
@@ -114,28 +114,30 @@ export async function checkPhoneNumberRegistration(phoneNumber: string) {
       // If it's a network error or server unreachable
       if (response.status === 0) {
         console.log("Network error: Unable to connect to server");
-        return { registered: false, error: 'Unable to connect to server. Please check your internet connection and try again.' };
+        return { registered: false, authorized: false, isRegistered: false, error: 'Unable to connect to server. Please check your internet connection and try again.' };
       }
       
       // For other HTTP errors
-      const errorData = await response.json().catch(() => ({}));
+      const errorData: any = await response.json().catch(() => ({}));
       console.log("Server error checking phone number:", response.status, errorData);
-      return { registered: false, error: errorData.message || `Server error (${response.status})` };
+      return { registered: false, authorized: false, isRegistered: false, error: errorData.message || `Server error (${response.status})` };
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     return { 
       registered: data.registered, 
+      authorized: data.authorized,
+      isRegistered: data.isRegistered,
       message: data.message 
     };
   } catch (error) {
     console.log("Network error checking phone number:", error);
     // Check if it's a TypeError which usually indicates network issues
     if (error instanceof TypeError && error.message === 'Network request failed') {
-      return { registered: false, error: 'Network error. Please check your internet connection and ensure the server is running.' };
+      return { registered: false, authorized: false, isRegistered: false, error: 'Network error. Please check your internet connection and ensure the server is running.' };
     }
-    return { registered: false, error: 'Network error. Please check your internet connection and try again.' };
+    return { registered: false, authorized: false, isRegistered: false, error: 'Network error. Please check your internet connection and try again.' };
   }
 }
 
@@ -172,7 +174,7 @@ export async function signUpWithEmail(
       }),
     });
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     if (response.ok) {
       console.log("Registration successful:", data);
@@ -206,7 +208,7 @@ export async function signInWithEmail(email: string, password: string) {
       body: JSON.stringify({ email, password }),
     });
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     if (response.ok) {
       console.log("Login successful:", data);
@@ -300,7 +302,7 @@ export async function getUserProfile() {
       },
     });
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     if (response.ok) {
       console.log("Profile fetched successfully:", data);
@@ -313,6 +315,99 @@ export async function getUserProfile() {
     }
   } catch (error) {
     console.log("Network error fetching profile:", error);
+    return { success: false, error: 'Network error' };
+  }
+}
+
+// Check if user profile is complete
+export async function isUserProfileComplete() {
+  try {
+    const token = await AsyncStorage.getItem('userToken');
+    if (!token) {
+      return { success: false, error: 'Not authenticated' };
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const data: any = await response.json();
+    
+    if (response.ok) {
+      // Check if user has completed essential profile information
+      const user = data.user || data;
+      const hasEssentialInfo = user.name && user.email && user.phone;
+      
+      return { 
+        success: true, 
+        isComplete: hasEssentialInfo,
+        isRegistered: user.isRegistered,
+        user: { ...user } 
+      };
+    } else {
+      console.log("Failed to fetch profile:", data.message);
+      return { success: false, error: data.message };
+    }
+  } catch (error) {
+    console.log("Network error checking profile completeness:", error);
+    return { success: false, error: 'Network error' };
+  }
+}
+
+// Complete profile for admin-authorized users
+export async function completeProfileForAuthorizedUser(
+  name: string, 
+  email: string, 
+  password: string, 
+  phone: string,
+  bloodGroup?: string,
+  height?: string,
+  weight?: string,
+  allergies?: string,
+  location?: string
+) {
+  try {
+    console.log("Completing profile for authorized user with phone:", phone);
+    
+    const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ 
+        name, 
+        email, 
+        password, 
+        phone,
+        bloodGroup,
+        height,
+        weight,
+        allergies,
+        location
+      }),
+    });
+
+    const data: any = await response.json();
+    
+    if (response.ok) {
+      console.log("Profile completion successful:", data);
+      // Store the token
+      if (data.token) {
+        await AsyncStorage.setItem('userToken', data.token);
+        // Also set the token in the API utility
+        setAuthToken(data.token);
+      }
+      return { success: true, ...data };
+    } else {
+      console.log("Profile completion failed:", data.message);
+      return { success: false, error: data.message };
+    }
+  } catch (error) {
+    console.log("Network error during profile completion:", error);
     return { success: false, error: 'Network error' };
   }
 }
@@ -334,7 +429,7 @@ export async function updateUserProfile(profileData: any) {
       body: JSON.stringify(profileData),
     });
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     if (response.ok) {
       console.log("Profile updated successfully:", data);

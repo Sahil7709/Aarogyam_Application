@@ -146,6 +146,8 @@ const Signup = () => {
       );
 
       if (result.success) {
+        // After successful registration, navigate to home directly
+        // The profile completion happens after login if needed
         Alert.alert("Success", "Account created successfully!", [
           { text: "Continue", onPress: () => router.replace("/(tabs)/home") },
         ]);

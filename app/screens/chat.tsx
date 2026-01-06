@@ -12,18 +12,20 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator
+  ActivityIndicator,
+  Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Send } from 'lucide-react-native';
-import { chatAPI } from '../../utils/api';
+import { chatAPI } from '../../utils/chatApi';
 
 // Types
 interface Message {
   _id?: string;
   sender: 'user' | 'ai';
   content: string;
+  image?: string;
   timestamp?: string;
 }
 
@@ -33,6 +35,13 @@ interface Conversation {
   messages: Message[];
   createdAt: string;
   updatedAt: string;
+}
+
+// API Response Types
+interface ApiResponse<T> {
+  data: T | null;
+  error: string | null;
+  status: number | null;
 }
 
 const ChatScreen = () => {
@@ -72,10 +81,11 @@ const ChatScreen = () => {
   const createNewConversation = async () => {
     setLoading(true);
     try {
-      const { data, error } = await chatAPI.createConversation('Medical Consultation');
+      const response: ApiResponse<any> = await chatAPI.createConversation('Aarogyam Chat');
+      const { data, error } = response;
       if (data) {
         // Extract the actual conversation object from the nested data structure
-        const conversationData = data.data || data;
+        const conversationData = (data as any).data || data;
         setConversation(conversationData);
         setMessages([]);
       } else {
@@ -92,10 +102,11 @@ const ChatScreen = () => {
   const fetchConversation = async () => {
     setLoading(true);
     try {
-      const { data, error } = await chatAPI.getConversationById(conversationId);
+      const response: ApiResponse<any> = await chatAPI.getConversationById(conversationId);
+      const { data, error } = response;
       if (data) {
         // Extract the actual conversation object from the nested data structure
-        const conversationData = data.data || data;
+        const conversationData = (data as any).data || data;
         setConversation(conversationData);
         setMessages(conversationData.messages || []);
       } else {
@@ -124,10 +135,11 @@ const ChatScreen = () => {
     
     try {
       // Send message to backend
-      const { data, error } = await chatAPI.sendMessage(conversation._id, inputText.trim());
+      const response: ApiResponse<any> = await chatAPI.sendMessage(conversation._id, inputText.trim());
+      const { data, error } = response;
       if (data) {
         // Extract the actual conversation object from the nested data structure
-        const conversationData = data.data || data;
+        const conversationData = (data as any).data || data;
         // Update conversation with the full data including AI response
         setConversation(conversationData);
         setMessages(conversationData.messages);
@@ -166,6 +178,18 @@ const ChatScreen = () => {
           <Text style={[styles.messageText, isUser ? styles.userMessageText : styles.aiMessageText]}>
             {message.content}
           </Text>
+          
+          {/* Display image if available (only for AI messages) */}
+          {message.image && !isUser && (
+            <View style={styles.imageContainer}>
+              <Image 
+                source={{ uri: message.image }} 
+                style={styles.messageImage}
+                resizeMode="contain"
+              />
+            </View>
+          )}
+          
           {message.timestamp && (
             <Text style={styles.timestamp}>
               {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -341,6 +365,15 @@ const styles = StyleSheet.create({
   },
   aiMessageText: {
     color: '#333',
+  },
+  imageContainer: {
+    marginTop: 8,
+    alignItems: 'center',
+  },
+  messageImage: {
+    width: 200,
+    height: 200,
+    borderRadius: 8,
   },
   timestamp: {
     fontSize: 12,
